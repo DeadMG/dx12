@@ -150,7 +150,6 @@ namespace Renderer.Direct3D12
             {
                  ImageHeight = camera.ScreenSize.Height,
                  ImageWidth = camera.ScreenSize.Width,
-                 StdDevTextureIndex = heapAccumulator.AddUAV(resources.ImageStdDevTexture.Resource, resources.ImageStdDevTexture.Key.UAV),
                  MeanTextureIndex = heapAccumulator.AddUAV(resources.ImageMeanTexture.Resource, resources.ImageMeanTexture.Key.UAV),
                  IlluminanceTextureIndex = heapAccumulator.AddUAV(input.Resource, input.Key.UAV),
                  AtrousDataIndex = heapAccumulator.AddUAV(atrous.Resource, atrous.Key.UAV),
