@@ -10,6 +10,7 @@ vswhere="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
 if [[ -x "$vswhere" ]]; then
     devenv="$("$vswhere" -latest -prerelease -property productPath | tr -d '\r')"
     if [[ -n "$devenv" ]]; then
+        command -v cygpath >/dev/null && devenv="$(cygpath -u "$devenv")"
         "$devenv" "$sln" &>/dev/null &
         disown
         exit 0
