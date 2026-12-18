@@ -19,7 +19,6 @@ uint2 packAtrous(AtrousData data)
 
 AtrousData unpackAtrous(uint2 data)
 {
-    uint mask = (1 << 10) - 1;
     AtrousData ret;
     ret.Depth = asfloat(data.x);
     ret.Normal = (Direction) data.y;

@@ -11,7 +11,6 @@ struct VarianceRootParameters
     uint IlluminanceTextureIndex;
     uint VarianceTextureIndex;
     uint MeanTextureIndex;
-    uint StdDevTextureIndex;
 };
 
 static const int kernelSize = 7;
@@ -84,7 +83,6 @@ void compute(int2 id : SV_DispatchThreadID)
     RWTexture2D<float4> illuminance = ResourceDescriptorHeap[Parameters.IlluminanceTextureIndex];
     RWTexture2D<float4> variance = ResourceDescriptorHeap[Parameters.VarianceTextureIndex];
     RWTexture2D<float4> meanTexture = ResourceDescriptorHeap[Parameters.MeanTextureIndex];
-    RWTexture2D<float4> stdDevTexture = ResourceDescriptorHeap[Parameters.StdDevTextureIndex];
     
     int2 dimensions = int2(Parameters.ImageWidth, Parameters.ImageHeight);
     
@@ -94,7 +92,6 @@ void compute(int2 id : SV_DispatchThreadID)
     if (!filterData(unpackAtrous(atrousData[id])))
     {
         meanTexture[id] = float4(0, 0, 0, 0);
-        stdDevTexture[id] = float4(0, 0, 0, 0);
         variance[id] = float4(0, 0, 0, 0);
         return;
     }
@@ -102,7 +99,6 @@ void compute(int2 id : SV_DispatchThreadID)
     float4 mean = meanKernel(illuminance, atrousData, dimensions, id);
     
     meanTexture[id] = mean = lerp(meanTexture[id], mean, 0.2);
-    //stdDevTexture[id] = stddev = lerp(stdDevTexture[id], stddev, 0.2);
 
     variance[id] = stdDevKernel(illuminance, atrousData, mean, dimensions, id);
 }
