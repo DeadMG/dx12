@@ -4,7 +4,7 @@
     {
         private readonly List<CompilationResult> compilationResults = new List<CompilationResult>();
 
-        public void Add(CompilationResult result)
+        public void Add(CompilationResult? result)
         {
             if (result == null) return;
             compilationResults.Add(result);

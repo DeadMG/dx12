@@ -6,8 +6,9 @@
         {
             var seen = new Dictionary<string, IHlslType>();
 
-            foreach (var input in results.SelectMany(s => s.Inputs).Where(t => t.Type != null))
+            foreach (var input in results.SelectMany(s => s.Inputs))
             {
+                if (input.Type == null) continue;
                 Traverse(input.Type, seen);
             }
 
@@ -85,7 +86,7 @@ namespace Renderer.Direct3D12.Shaders.Data {{
             {
                 if (vector.Underlying == PrimitiveHlslType.Float)
                 {
-                    if (vector.Elements == 3 && memberName.Contains("colour", StringComparison.InvariantCultureIgnoreCase))
+                    if (vector.Elements == 3 && memberName!.Contains("colour", StringComparison.InvariantCultureIgnoreCase))
                     {
                         return "RGB";
                     }
@@ -95,7 +96,7 @@ namespace Renderer.Direct3D12.Shaders.Data {{
 
                 if (vector.Underlying == PrimitiveHlslType.Half)
                 {
-                    if (vector.Elements == 3 && memberName.Contains("colour", StringComparison.InvariantCultureIgnoreCase))
+                    if (vector.Elements == 3 && memberName!.Contains("colour", StringComparison.InvariantCultureIgnoreCase))
                     {
                         return "HalfRGB";
                     }

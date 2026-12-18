@@ -15,7 +15,7 @@ namespace Renderer.Direct3D12.Shaders
             utils = Vortice.Dxc.Dxc.CreateDxcUtils();
         }
 
-        public CompilationResult TryLoad(string filename)
+        public CompilationResult? TryLoad(string filename)
         {
             var text = File.ReadAllText(filename);
             if (text.Contains("[numthreads("))
@@ -42,7 +42,7 @@ void ClosestHit(inout RadiancePayload payload, TriangleAttributes attrib) {{
 }}
 ";
 
-                var result = LoadDxil(Path.Combine(Path.GetDirectoryName(filename), "fake.hlsl"), fakeText);
+                var result = LoadDxil(Path.Combine(Path.GetDirectoryName(filename)!, "fake.hlsl"), fakeText);
                 return result with { Type = EmitType.None };
             }
 
@@ -222,7 +222,7 @@ void ClosestHit(inout RadiancePayload payload, TriangleAttributes attrib) {{
                 return new StructHlslType
                 {
                     Name = type.Description.Name,
-                    Size = size.Value,
+                    Size = size!.Value,
                     Members = URange(0, type.Description.MemberCount)
                         .Select(x => new StructMember
                         {
@@ -247,7 +247,7 @@ void ClosestHit(inout RadiancePayload payload, TriangleAttributes attrib) {{
             return type.GetMemberTypeByIndex(memberIndex + 1).Description.Offset - type.GetMemberTypeByIndex(memberIndex).Description.Offset;
         }
 
-        private string[] Arguments(string type, string filename, string entryPoint)
+        private string[] Arguments(string type, string filename, string? entryPoint)
         {
             var args = new List<string> { filename };
 #if DEBUG
@@ -265,8 +265,6 @@ void ClosestHit(inout RadiancePayload payload, TriangleAttributes attrib) {{
 
             return args.ToArray();
         }
-
-        private readonly int CP_UTF8 = 65001;
 
         private interface IReflectionContext
         {

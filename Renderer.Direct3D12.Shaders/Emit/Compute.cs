@@ -5,7 +5,7 @@
         public string GenerateShader(CompilationResult result, Dictionary<string, string> typeLookup)
         {
             var constant = result.Inputs.SingleOrDefault(x => x.BindType == BindType.ConstantBuffer);
-            var path = Path.GetDirectoryName(result.Path).Split(Path.DirectorySeparatorChar);
+            var path = Path.GetDirectoryName(result.Path)!.Split(Path.DirectorySeparatorChar);
             var name = Path.GetFileNameWithoutExtension(result.Path);
 
             return @$"using Util;

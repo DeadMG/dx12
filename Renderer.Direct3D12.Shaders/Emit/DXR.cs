@@ -5,7 +5,7 @@
         public string GenerateLibrary(CompilationResult result, Dictionary<string, string> typeLookup)
         {
             var constant = result.Inputs.SingleOrDefault(x => x.BindType == BindType.ConstantBuffer);
-            var path = Path.GetDirectoryName(result.Path).Split(Path.DirectorySeparatorChar);
+            var path = Path.GetDirectoryName(result.Path)!.Split(Path.DirectorySeparatorChar);
             var name = Path.GetFileNameWithoutExtension(result.Path);
 
             return $@"using Util;
@@ -54,7 +54,7 @@ namespace Renderer.Direct3D12.{String.Join(".", path)}
         private string ConstantParameter(BoundInput? constant, Dictionary<string, string> typeLookup)
         {
             if (constant == null) return "// no constant parameter";
-            return $"parameters.Add(new Vortice.Direct3D12.RootParameter1(new Vortice.Direct3D12.RootConstants(0, 0, (uint)Marshal.SizeOf<Shaders.Data.{typeLookup[constant.Type.Name]}>() / 4), Vortice.Direct3D12.ShaderVisibility.All));";
+            return $"parameters.Add(new Vortice.Direct3D12.RootParameter1(new Vortice.Direct3D12.RootConstants(0, 0, (uint)Marshal.SizeOf<Shaders.Data.{typeLookup[constant.Type!.Name]}>() / 4), Vortice.Direct3D12.ShaderVisibility.All));";
         }
     }
 }

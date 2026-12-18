@@ -11,14 +11,14 @@
 
             foreach (var inputFile in files)
             {
-                if (inputFile.Directory.FullName.Contains("PIX")) continue;
+                if (inputFile.Directory!.FullName.Contains("PIX")) continue;
                 emitter.Add(model.TryLoad(Path.GetRelativePath(Directory.GetCurrentDirectory(), inputFile.FullName)));
             }
 
             foreach (var file in emitter.Emit())
             {
                 var path = Path.Combine(args[0], file.RelativePath);
-                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 File.WriteAllText(path, file.Contents);
             }
 

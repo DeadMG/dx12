@@ -9,7 +9,6 @@
 
   <ItemGroup>
     <None Remove="Shaders\Raytrace\Constants.hlsl" />
-    <None Remove="Shaders\Raytrace\Hit\ObjectRadiance.hlsl" />
     <None Remove="Shaders\Raytrace\Hit\SphereIntersection.hlsl" />
     <None Remove="Shaders\Raytrace\Hit\SphereRadiance.hlsl" />
     <None Remove="Shaders\Raytrace\Miss\RadianceMiss.hlsl" />
