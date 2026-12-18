@@ -14,7 +14,7 @@ struct StarfieldParameters
     uint CategoryIndex;
     uint DataIndex;
     uint IlluminanceTextureIndex;
-    uint AtrousDataTextureIndex;
+    uint DepthNormalDataTextureIndex;
 };
 
 ConstantBuffer<StarfieldParameters> Parameters : register(b0);
@@ -122,11 +122,11 @@ void RadianceMiss(inout RadiancePayload payload)
         data.Emission = asColour(float4(0, 0, 0, 0));
         dataBuffer[raytracingIndex()] = data;
         
-        RWTexture2D<uint2> AtrousTexture = ResourceDescriptorHeap[Parameters.AtrousDataTextureIndex];
-        AtrousData atrous;
-        atrous.Normal = zeroDirection();
-        atrous.Depth = 0;
-        AtrousTexture[DispatchRaysIndex().xy] = packAtrous(atrous);
+        RWTexture2D<uint2> DepthNormalTexture = ResourceDescriptorHeap[Parameters.DepthNormalDataTextureIndex];
+        DepthNormalData depthNormal;
+        depthNormal.Normal = zeroDirection();
+        depthNormal.Depth = 0;
+        DepthNormalTexture[DispatchRaysIndex().xy] = packDepthNormal(depthNormal);
         
         RWTexture2D<float4> illuminanceTexture = ResourceDescriptorHeap[Parameters.IlluminanceTextureIndex];
         illuminanceTexture[DispatchRaysIndex().xy] = float4(1, 1, 1, 1);

@@ -17,8 +17,7 @@ struct ObjectRadianceParameters
     uint TLASIndex;
     uint DataIndex;
     uint IlluminanceTextureIndex;
-    uint AtrousDataTextureIndex;
-    uint PreviousIlluminanceTextureIndex;
+    uint DepthNormalDataTextureIndex;
 };
 
 ConstantBuffer<ObjectRadianceParameters> Settings : register(b0);
@@ -123,24 +122,15 @@ void ObjectRadianceClosestHit(inout RadiancePayload payload, TriangleAttributes 
         data.Emission = asColour(float4(t.EmissionStrength * t.EmissionColour, 1));
         dataBuffer[raytracingIndex()] = data;
         
-        RWTexture2D<uint2> AtrousTexture = ResourceDescriptorHeap[Settings.AtrousDataTextureIndex];
-        AtrousData atrous;
-        atrous.Normal = cartesianToDirection(normal);
-        atrous.Depth = RayTCurrent();
-        AtrousTexture[index] = packAtrous(atrous);
+        RWTexture2D<uint2> DepthNormalTexture = ResourceDescriptorHeap[Settings.DepthNormalDataTextureIndex];
+        DepthNormalData depthNormal;
+        depthNormal.Normal = cartesianToDirection(normal);
+        depthNormal.Depth = RayTCurrent();
+        DepthNormalTexture[index] = packDepthNormal(depthNormal);
         
         float3 incomingLight = monteCarlo(ResourceDescriptorHeap[Settings.TLASIndex], ResourceDescriptorHeap[Settings.LightsIndex], depth, normal, startPosition, seed);
         RWTexture2D<float4> illuminanceTexture = ResourceDescriptorHeap[Settings.IlluminanceTextureIndex];
-        
-        if (Settings.PreviousIlluminanceTextureIndex == 0xFFFFFFFF)
-        {
-            illuminanceTexture[index] = float4(incomingLight, 1);
-        }
-        else
-        {
-            RWTexture2D<float4> previousIlluminanceTexture = ResourceDescriptorHeap[Settings.PreviousIlluminanceTextureIndex];
-            illuminanceTexture[index] = lerp(previousIlluminanceTexture[index], float4(incomingLight, 1), 0.2);            
-        }
+        illuminanceTexture[index] = float4(incomingLight, 1);
     }
     else
     {

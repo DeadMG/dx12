@@ -1,25 +1,22 @@
 #include "Colour.hlsl"
 #include "Direction.hlsl"
 
-struct AtrousData
+// Primary-hit depth and normal. Previously the SVGF edge-stopping guide; kept as
+// the depth/normal guide inputs DLSS Ray Reconstruction will need.
+struct DepthNormalData
 {
     float Depth;
     Direction Normal;
 };
 
-bool filterData(AtrousData data)
-{
-    return data.Depth > 0;
-}
-
-uint2 packAtrous(AtrousData data)
+uint2 packDepthNormal(DepthNormalData data)
 {    
     return uint2(asuint(data.Depth), (uint)data.Normal);
 }
 
-AtrousData unpackAtrous(uint2 data)
+DepthNormalData unpackDepthNormal(uint2 data)
 {
-    AtrousData ret;
+    DepthNormalData ret;
     ret.Depth = asfloat(data.x);
     ret.Normal = (Direction) data.y;
     return ret;

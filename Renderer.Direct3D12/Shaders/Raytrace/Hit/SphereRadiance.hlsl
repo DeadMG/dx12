@@ -16,11 +16,11 @@ void SphereRadianceClosestHit(inout RadiancePayload payload, SphereAttributes at
         data.Emission = asColour(float4(0, 0, 0, 0));
         dataBuffer[raytracingIndex()] = data;
         
-        RWTexture2D<uint2> AtrousTexture = ResourceDescriptorHeap[Sphere.AtrousDataTextureIndex];
-        AtrousData atrous;
-        atrous.Normal = zeroDirection();
-        atrous.Depth = 0;
-        AtrousTexture[DispatchRaysIndex().xy] = packAtrous(atrous);
+        RWTexture2D<uint2> DepthNormalTexture = ResourceDescriptorHeap[Sphere.DepthNormalDataTextureIndex];
+        DepthNormalData depthNormal;
+        depthNormal.Normal = zeroDirection();
+        depthNormal.Depth = 0;
+        DepthNormalTexture[DispatchRaysIndex().xy] = packDepthNormal(depthNormal);
         
         RWTexture2D<float4> illuminanceTexture = ResourceDescriptorHeap[Sphere.IlluminanceTextureIndex];
         illuminanceTexture[DispatchRaysIndex().xy] = float4(1, 1, 1, 1);
