@@ -1,23 +1,68 @@
 <Project>
   <PropertyGroup>
+    <ShaderGeneratorProject>$(MSBuildThisFileDirectory)..\Renderer.Direct3D12.Shaders\Renderer.Direct3D12.Shaders.csproj</ShaderGeneratorProject>
+    <ShaderGeneratorExe>$(MSBuildThisFileDirectory)..\Renderer.Direct3D12.Shaders\bin\$(Configuration)\net8.0\Renderer.Direct3D12.Shaders.exe</ShaderGeneratorExe>
+    <ShaderGeneratedDir>$(MSBuildProjectDirectory)\obj\Generated\</ShaderGeneratedDir>
+    <ShaderSourceList>$(MSBuildProjectDirectory)\obj\ShaderSources.txt</ShaderSourceList>
+    <!-- One stamp per configuration, inside the generated folder, so switching configuration regenerates. -->
+    <ShaderGeneratedStamp>$(ShaderGeneratedDir).codegen.$(Configuration).stamp</ShaderGeneratedStamp>
+
     <CoreCompileDependsOn>
       $(CoreCompileDependsOn);
-      Codegen
+      Codegen;
+      IncludeGeneratedShaderCode
     </CoreCompileDependsOn>
   </PropertyGroup>
 
+  <!-- Build the generator before this project, without referencing its assembly. -->
   <ItemGroup>
-      <UpToDateCheckInput Include="**\*.hlsl"></UpToDateCheckInput>
+    <ProjectReference Include="$(ShaderGeneratorProject)">
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <Private>false</Private>
+    </ProjectReference>
   </ItemGroup>
-    
-  <Target Name="Codegen" DependsOnTargets="ResolveProjectReferences" Condition="'$(DesignTimeBuild)' == ''">
-    <RemoveDir Directories="$(MSBuildProjectDirectory)\obj\Generated" />
-      
-    <Message Text="Running code generators" Importance="high" />
-    <Exec command="..\Renderer.Direct3D12.Shaders\bin\$(Configuration)\net8.0\Renderer.Direct3D12.Shaders.exe $(MSBuildProjectDirectory)\obj\Generated" />
+
+  <ItemGroup>
+    <ShaderSource Include="Shaders\**\*.hlsl" />
+    <UpToDateCheckInput Include="@(ShaderSource)" />
+    <UpToDateCheckInput Include="$(ShaderGeneratorExe)" />
+  </ItemGroup>
+
+  <!--
+    Design-time (IntelliSense) builds don't run Codegen, so let them see whatever was last generated.
+    Real builds must not use this: an evaluation-time glob lists the files that existed before Codegen ran.
+  -->
+  <ItemGroup Condition="'$(DesignTimeBuild)' == 'true'">
+    <Compile Include="$(ShaderGeneratedDir)**\*.g.cs" />
+  </ItemGroup>
+
+  <!-- Timestamps don't change when a shader is renamed or deleted, so track the set of shader files too. -->
+  <Target Name="WriteShaderSourceList" Condition="'$(DesignTimeBuild)' != 'true'">
+    <WriteLinesToFile File="$(ShaderSourceList)" Lines="@(ShaderSource)" Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
-    
-  <ItemGroup>
-      <Compile Include="$(MSBuildProjectDirectory)\obj\Generated\**\*.g.cs" KeepDuplicates="false" />
-  </ItemGroup>
+
+  <Target Name="Codegen"
+          DependsOnTargets="ResolveProjectReferences;WriteShaderSourceList"
+          Condition="'$(DesignTimeBuild)' != 'true'"
+          Inputs="@(ShaderSource);$(ShaderSourceList);$(ShaderGeneratorExe);$(MSBuildThisFileFullPath)"
+          Outputs="$(ShaderGeneratedStamp)">
+    <Error Condition="!Exists('$(ShaderGeneratorExe)')" Text="Shader code generator not found at $(ShaderGeneratorExe). Build Renderer.Direct3D12.Shaders first." />
+
+    <RemoveDir Directories="$(ShaderGeneratedDir)" />
+
+    <Message Text="Running shader code generator" Importance="high" />
+    <Exec Command="&quot;$(ShaderGeneratorExe)&quot; &quot;$(ShaderGeneratedDir.TrimEnd('\'))&quot;" WorkingDirectory="$(MSBuildProjectDirectory)" />
+
+    <Touch Files="$(ShaderGeneratedStamp)" AlwaysCreate="true" />
+  </Target>
+
+  <!--
+    Glob the generated files only after Codegen has run, so the compiler sees exactly what exists now.
+  -->
+  <Target Name="IncludeGeneratedShaderCode" Condition="'$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <Compile Include="$(ShaderGeneratedDir)**\*.g.cs" />
+      <FileWrites Include="$(ShaderGeneratedDir)**\*.g.cs;$(ShaderGeneratedStamp);$(ShaderSourceList)" />
+    </ItemGroup>
+  </Target>
 </Project>
