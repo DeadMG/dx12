@@ -6,7 +6,7 @@
 ConstantBuffer<SphereHitGroupParameters> Sphere : register(b0);
  
 [shader("closesthit")]
-void SphereRadianceClosestHit(inout RadiancePayload payload, SphereAttributes attrib)
+void SphereRadiance(inout RadiancePayload payload, SphereAttributes attrib)
 {
     if (GetDepth(payload) == 1)
     {

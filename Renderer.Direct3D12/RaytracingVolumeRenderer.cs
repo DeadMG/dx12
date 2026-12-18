@@ -19,7 +19,7 @@ namespace Renderer.Direct3D12
         private readonly Shaders.Raytrace.Hit.SphereIntersection sphereIntersection;
         private readonly Shaders.Raytrace.Hit.SphereRadiance sphereRadiance;
         private readonly Shaders.Raytrace.RayGen.Camera cameraShader;
-        private readonly Shaders.Raytrace.Filtering.Filter filterShader;
+        private readonly Shaders.Raytrace.Filtering.Filter.Compute filterShader;
         private readonly Shaders.Raytrace.Miss.RadianceMiss radianceMiss;
 
         private readonly Shaders.ObjectStep objectStep;
@@ -34,7 +34,7 @@ namespace Renderer.Direct3D12
             sphereRadiance = disposeTracker.Track(new Shaders.Raytrace.Hit.SphereRadiance(permanentResources.Device));
             cameraShader = disposeTracker.Track(new Shaders.Raytrace.RayGen.Camera(permanentResources.Device));
             radianceMiss = disposeTracker.Track(new Shaders.Raytrace.Miss.RadianceMiss(permanentResources.Device));
-            filterShader = disposeTracker.Track(new Shaders.Raytrace.Filtering.Filter(permanentResources.Device));
+            filterShader = disposeTracker.Track(new Shaders.Raytrace.Filtering.Filter.Compute(permanentResources.Device));
 
             objectStep = disposeTracker.Track(new Shaders.ObjectStep(maxRays, objectRadiance, sphereRadiance, sphereIntersection));
 

@@ -5,13 +5,13 @@
         public string GenerateShader(CompilationResult result, Dictionary<string, string> typeLookup)
         {
             var constant = result.Inputs.SingleOrDefault(x => x.BindType == BindType.ConstantBuffer);
-            var path = Path.GetDirectoryName(result.Path)!.Split(Path.DirectorySeparatorChar);
-            var name = Path.GetFileNameWithoutExtension(result.Path);
+            var location = String.Join(".", result.Components);
+            var name = result.PrimaryName.ToIdentifier();
 
             return @$"using Util;
 using System.Runtime.InteropServices;
 
-namespace Renderer.Direct3D12.{String.Join(".", path)} {{
+namespace Renderer.Direct3D12.{location} {{
     internal class {name} : IComputeShader {{
         private readonly DisposeTracker disposeTracker = new DisposeTracker();
         private readonly Vortice.Direct3D12.ID3D12PipelineState pipelineState;
@@ -22,7 +22,7 @@ namespace Renderer.Direct3D12.{String.Join(".", path)} {{
             var parameters = new List<Vortice.Direct3D12.RootParameter1>();
             {ConstantParameter(constant, typeLookup)}
 
-            signature = disposeTracker.Track(device.CreateRootSignature(new Vortice.Direct3D12.RootSignatureDescription1(Vortice.Direct3D12.RootSignatureFlags.ConstantBufferViewShaderResourceViewUnorderedAccessViewHeapDirectlyIndexed, parameters.ToArray()))).Name(""{String.Join(".", path)}.{name} signature"");
+            signature = disposeTracker.Track(device.CreateRootSignature(new Vortice.Direct3D12.RootSignatureDescription1(Vortice.Direct3D12.RootSignatureFlags.ConstantBufferViewShaderResourceViewUnorderedAccessViewHeapDirectlyIndexed, parameters.ToArray()))).Name(""{location}.{name} signature"");
             pipelineState = disposeTracker.Track(device.CreateComputePipelineState(new Vortice.Direct3D12.ComputePipelineStateDescription
             {{
                 ComputeShader = dxil,

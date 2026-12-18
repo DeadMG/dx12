@@ -102,7 +102,7 @@ Triangle LoadTriangle(int index)
 }
 
 [shader("closesthit")]
-void ObjectRadianceClosestHit(inout RadiancePayload payload, TriangleAttributes attrib)
+void ObjectRadiance(inout RadiancePayload payload, TriangleAttributes attrib)
 {
     uint depth = GetDepth(payload);
     
