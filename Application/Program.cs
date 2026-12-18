@@ -12,7 +12,6 @@ namespace Application
     {
         static async Task Main(string[] args)
         {
-            var directory = Directory.GetCurrentDirectory();
             var platform = new PlatformSelector().GetPlatform();
 
             await platform.OneTimeInitialisation();
@@ -147,7 +146,7 @@ namespace Application
             {
             };
 
-            using (var renderer = await platform.CreateRenderer(window, standardOptions))
+            using (var renderer = await platform.CreateRenderer(window, standardOptions, [print.Mesh]))
             using (var cts = new CancellationTokenSource())
             {
                 var renderLoop = CoreLoop(renderer, listener, scenario, uiState, controlScheme, cts.Token);
@@ -175,13 +174,12 @@ namespace Application
                 {
                     if (listener.Resize.TryConsume(out var resize))
                     {
-                        renderer.Resize(resize.Value);
                         ui.ScreenSize = resize.Value;
                     }
 
                     controlScheme.Apply();
 
-                    var renderTask = renderer.Render(new VolumeRenderTask { Camera = ui.CurrentCamera, Volume = ui.CurrentVolume }, draw => uiRenderer.Render(ui, draw));
+                    var renderTask = renderer.Render(ui.ScreenSize, new VolumeRenderTask { Camera = ui.CurrentCamera, Volume = ui.CurrentVolume }, draw => uiRenderer.Render(ui, draw));
                     await sim.Update(simWatch.MarkTime());
                     await renderTask;
 

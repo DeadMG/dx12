@@ -1,4 +1,5 @@
-﻿using Platform.Contracts;
+﻿using Data.Mesh;
+using Platform.Contracts;
 using Renderer.Direct3D12;
 using System.Runtime.InteropServices;
 
@@ -6,11 +7,11 @@ namespace Platform.Windows
 {
     public class WindowsPlatform : IPlatform
     {
-        public async Task<IRenderer> CreateRenderer(IWindow window, Options options)
+        public async Task<IRenderer> CreateRenderer(IWindow window, Options options, IEnumerable<Mesh> meshes)
         {
             if (window is Window w)
             {
-                return new Direct3D12Renderer(await w.HWND, await w.GetSize(), options);
+                return new Direct3D12Renderer(await w.HWND, await w.GetSize(), options, meshes);
             }
 
             throw new InvalidOperationException("Window is not a Windows window");

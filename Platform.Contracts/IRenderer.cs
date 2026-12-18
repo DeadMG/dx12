@@ -4,7 +4,6 @@ namespace Platform.Contracts
 {
     public interface IRenderer : IDisposable
     {
-        void Resize(ScreenSize size);
-        Task Render(VolumeRenderTask volumeRender, Action<IDraw> uiRender);
+        Task Render(ScreenSize size, VolumeRenderTask volumeRender, Action<IDraw> uiRender);
     }
 }
