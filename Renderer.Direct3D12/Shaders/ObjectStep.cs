@@ -16,6 +16,9 @@ namespace Renderer.Direct3D12.Shaders
         private readonly Raytrace.Hit.SphereIntersection sphereIntersection; 
         private readonly RandomNumberGenerator rng;
 
+        private readonly string objectHitGroup = "ObjectHitGroup";
+        private readonly string sphereHitGroup = "SphereHitGroup";
+
         public ObjectStep(uint maxRays, Raytrace.Hit.ObjectRadiance objectRadiance, Raytrace.Hit.SphereRadiance sphereRadiance, Raytrace.Hit.SphereIntersection sphereIntersection)
         {
             this.maxRays = maxRays;
@@ -31,13 +34,13 @@ namespace Renderer.Direct3D12.Shaders
                 new Vortice.Direct3D12.StateSubObject(new Vortice.Direct3D12.HitGroupDescription
                 {
                     Type = Vortice.Direct3D12.HitGroupType.Triangles,
-                    HitGroupExport = "ObjectRadiance",
+                    HitGroupExport = objectHitGroup,
                     ClosestHitShaderImport = objectRadiance.Export,
                 }),
                 new Vortice.Direct3D12.StateSubObject(new Vortice.Direct3D12.HitGroupDescription
                 {
                     Type = Vortice.Direct3D12.HitGroupType.ProceduralPrimitive,
-                    HitGroupExport = "SphereRadiance",
+                    HitGroupExport = sphereHitGroup,
                     IntersectionShaderImport = sphereIntersection.Export,
                     ClosestHitShaderImport = sphereRadiance.Export,
                 }),
@@ -115,7 +118,7 @@ namespace Renderer.Direct3D12.Shaders
                 DepthNormalDataTextureIndex = frameResources.HeapAccumulator.AddUAV(depthNormal.Resource, depthNormal.Key.UAV),
             }.GetBytes();
 
-            return shaderTable.AddHit("SphereRadiance", parameters);
+            return shaderTable.AddHit(sphereHitGroup, parameters);
         }
 
         private int PrepareMeshHitGroup(ShaderBindingTable shaderTable, uint lightIndex, uint tlasIndex, ResourcePool.ResourceLifetime<GBufferKey> data, ResourcePool.ResourceLifetime<DepthNormalDataTextureKey> depthNormal, ResourcePool.ResourceLifetime<IlluminanceTextureKey> illuminance, float ambientLight, Mesh mesh, FrameResources resources)
@@ -135,7 +138,7 @@ namespace Renderer.Direct3D12.Shaders
                 DepthNormalDataTextureIndex = resources.HeapAccumulator.AddUAV(depthNormal.Resource, depthNormal.Key.UAV),
             }.GetBytes();
 
-            return shaderTable.AddHit("ObjectRadiance", parameters);
+            return shaderTable.AddHit(objectHitGroup, parameters);
         }
 
         private Shaders.Data.LightSource LightSource(Unit unit, FrameResources resources)

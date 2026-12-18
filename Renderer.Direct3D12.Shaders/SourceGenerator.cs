@@ -12,7 +12,7 @@
             foreach (var inputFile in files)
             {
                 if (inputFile.Directory!.FullName.Contains("PIX")) continue;
-                emitter.Add(model.TryLoad(Path.GetRelativePath(Directory.GetCurrentDirectory(), inputFile.FullName)));
+                emitter.AddRange(model.TryLoad(Path.GetRelativePath(Directory.GetCurrentDirectory(), inputFile.FullName)));
             }
 
             foreach (var file in emitter.Emit())

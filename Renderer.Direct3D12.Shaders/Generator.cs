@@ -15,17 +15,40 @@ namespace Renderer.Direct3D12.Shaders
             utils = Vortice.Dxc.Dxc.CreateDxcUtils();
         }
 
-        public CompilationResult? TryLoad(string filename)
+        public IEnumerable<CompilationResult> TryLoad(string filename)
         {
             var text = File.ReadAllText(filename);
             if (text.Contains("[numthreads("))
             {
-                return LoadComputeShader(filename, text);
+                yield return LoadShader(filename, text, EmitType.Compute, "compute");
+                yield break;
             }
 
-            if (text.Contains("[shader(\""))
+            var matches = Regex.Matches(text, "\\[shader\\(\"(?<type>.*)\"\\)\\]\\s+.*\\s+(?<name>.*)\\(");
+            if (matches.Count > 0)
             {
-                return LoadDxil(filename, text);
+                foreach (Match match in matches)
+                {
+                    var type = match.Groups["type"].Value;
+                    var name = match.Groups["name"].Value;
+
+                    if (type == "raygeneration" || type == "miss" || type == "closesthit" || type == "intersection")
+                    {
+                        yield return LoadDxil(filename, text);
+                    }
+
+                    if (type == "vertex")
+                    {
+                        yield return LoadShader(filename, text, EmitType.Vertex, name);
+                    }
+
+                    if (type == "pixel")
+                    {
+                        yield return LoadShader(filename, text, EmitType.Pixel, name);
+                    }
+                }
+
+                yield break;
             }
 
             if (filename.EndsWith("Structured.hlsl"))
@@ -43,15 +66,15 @@ void ClosestHit(inout RadiancePayload payload, TriangleAttributes attrib) {{
 ";
 
                 var result = LoadDxil(Path.Combine(Path.GetDirectoryName(filename)!, "fake.hlsl"), fakeText);
-                return result with { Type = EmitType.None };
+                yield return result with { Type = EmitType.None };
+                yield break;
             }
-
-            return null;
         }
 
-        private CompilationResult LoadComputeShader(string filename, string text)
+        private CompilationResult LoadShader(string filename, string text, EmitType type, string export)
         {
-            using (var result = compiler.Compile(text, Arguments("cs", filename, "compute"), utils.CreateDefaultIncludeHandler()))
+            var model = type == EmitType.Compute ? "cs" : type == EmitType.Pixel ? "ps" : "vs";
+            using (var result = compiler.Compile(text, Arguments(model, filename, export), utils.CreateDefaultIncludeHandler()))
             {
                 if (!result.GetStatus().Success)
                 {
@@ -65,9 +88,9 @@ void ClosestHit(inout RadiancePayload payload, TriangleAttributes attrib) {{
                     {
                         DXIL = result.GetResult().AsBytes(),
                         Inputs = URange(0, reflection.Description.BoundResources).Select(bi => Map(new ShaderReflectionContext(reflection), reflection.GetResourceBindingDescription(bi))).ToArray(),
-                        Export = "compute",
-                        Path = filename,
-                        Type = EmitType.Compute,
+                        PrimaryName = export,
+                        Components = Path.GetDirectoryName(filename).Split(Path.DirectorySeparatorChar).Concat([Path.GetFileNameWithoutExtension(filename)]).ToArray(),
+                        Type = type,
                     };
                 }
             }
@@ -98,8 +121,8 @@ void ClosestHit(inout RadiancePayload payload, TriangleAttributes attrib) {{
                     {
                         DXIL = result.GetResult().AsBytes(),
                         Inputs = URange(0, reflection.Description.FunctionCount).Select(f => reflection.GetFunctionByIndex((int)f)).SelectMany(function => URange(0, function.Description.BoundResources).Select(bi => Map(new FunctionReflectionContext(function), function.GetResourceBindingDescription(bi)))).ToArray(),
-                        Export = UnmangleName(function.Description.Name),
-                        Path = filename,
+                        PrimaryName = UnmangleName(function.Description.Name),
+                        Components = Path.GetDirectoryName(filename).Split(Path.DirectorySeparatorChar),
                         Type = EmitType.DXR,
                     };
                 }
@@ -326,8 +349,8 @@ void ClosestHit(inout RadiancePayload payload, TriangleAttributes attrib) {{
     {
         public required BoundInput[] Inputs { get; init; }
         public required byte[] DXIL { get; init; }
-        public required string Export { get; init; }
-        public required string Path { get; init; }
+        public required string PrimaryName { get; init; }
+        public required string[] Components { get; init; }
         public required EmitType Type { get; init; }
     }
 
@@ -335,6 +358,8 @@ void ClosestHit(inout RadiancePayload payload, TriangleAttributes attrib) {{
     {
         DXR,
         Compute,
+        Pixel,
+        Vertex,
         None,
     }
 }

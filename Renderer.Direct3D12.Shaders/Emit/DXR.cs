@@ -5,26 +5,25 @@
         public string GenerateLibrary(CompilationResult result, Dictionary<string, string> typeLookup)
         {
             var constant = result.Inputs.SingleOrDefault(x => x.BindType == BindType.ConstantBuffer);
-            var path = Path.GetDirectoryName(result.Path)!.Split(Path.DirectorySeparatorChar);
-            var name = Path.GetFileNameWithoutExtension(result.Path);
+            var path = String.Join(".", result.Components);
 
             return $@"using Util;
 using System.Runtime.InteropServices;
 
-namespace Renderer.Direct3D12.{String.Join(".", path)} 
+namespace Renderer.Direct3D12.{path} 
 {{
-    internal class {name} : ILibrary 
+    internal class {result.PrimaryName.ToIdentifier()} : ILibrary 
     {{
         private readonly DisposeTracker disposeTracker = new DisposeTracker();
         private readonly Vortice.Direct3D12.ID3D12RootSignature signature;
 
-        public {name}(Vortice.Direct3D12.ID3D12Device10 device) 
+        public {result.PrimaryName}(Vortice.Direct3D12.ID3D12Device10 device) 
         {{
             var parameters = new List<Vortice.Direct3D12.RootParameter1>();
             {ConstantParameter(constant, typeLookup)}
 
             var flags = Vortice.Direct3D12.RootSignatureFlags.LocalRootSignature;
-            signature = disposeTracker.Track(device.CreateRootSignature(new Vortice.Direct3D12.RootSignatureDescription1(flags, parameters.ToArray()))).Name(""{String.Join(".", path)}.{name} signature"");
+            signature = disposeTracker.Track(device.CreateRootSignature(new Vortice.Direct3D12.RootSignatureDescription1(flags, parameters.ToArray()))).Name(""{path}.{result.PrimaryName} signature"");
         }}
 
         public Vortice.Direct3D12.StateSubObject[] CreateStateObjects()
@@ -33,13 +32,13 @@ namespace Renderer.Direct3D12.{String.Join(".", path)}
 
             return [
                 new Vortice.Direct3D12.StateSubObject(new Vortice.Direct3D12.DxilLibraryDescription(dxil,
-                     new Vortice.Direct3D12.ExportDescription(""{result.Export}""))),
+                     new Vortice.Direct3D12.ExportDescription(""{result.PrimaryName}""))),
                 signatureSubobject,
-                new Vortice.Direct3D12.StateSubObject(new Vortice.Direct3D12.SubObjectToExportsAssociation(signatureSubobject, ""{result.Export}"")),
+                new Vortice.Direct3D12.StateSubObject(new Vortice.Direct3D12.SubObjectToExportsAssociation(signatureSubobject, ""{result.PrimaryName}"")),
             ];
         }}
 
-        public string Export => ""{result.Export}"";
+        public string Export => ""{result.PrimaryName}"";
 
         public void Dispose()
         {{

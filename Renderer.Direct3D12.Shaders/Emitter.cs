@@ -1,13 +1,14 @@
-﻿namespace Renderer.Direct3D12.Shaders
+﻿using System.Linq;
+
+namespace Renderer.Direct3D12.Shaders
 {
     public class Emitter
     {
         private readonly List<CompilationResult> compilationResults = new List<CompilationResult>();
 
-        public void Add(CompilationResult? result)
+        public void AddRange(IEnumerable<CompilationResult> result)
         {
-            if (result == null) return;
-            compilationResults.Add(result);
+            compilationResults.AddRange(result);
         }
 
         public EmittedFile[] Emit()
@@ -23,7 +24,7 @@
                     files.Add(new EmittedFile
                     {
                         Contents = new Emit.DXR().GenerateLibrary(file, typeLookup),
-                        RelativePath = Path.ChangeExtension(file.Path, ".g.cs")
+                        RelativePath = $"{Path.Combine(file.Components.Concat([file.PrimaryName]).ToArray())}.g.cs"
                     });
                     continue;
                 }
@@ -33,7 +34,27 @@
                     files.Add(new EmittedFile
                     {
                         Contents = new Emit.Compute().GenerateShader(file, typeLookup),
-                        RelativePath = Path.ChangeExtension(file.Path, ".g.cs")
+                        RelativePath = $"{Path.Combine(file.Components.Concat([file.PrimaryName]).ToArray())}.g.cs"
+                    });
+                    continue;
+                }
+
+                if (file.Type == EmitType.Pixel)
+                {
+                    files.Add(new EmittedFile
+                    {
+                        Contents = new Emit.Pixel().GenerateShader(file, typeLookup),
+                        RelativePath = $"{Path.Combine(file.Components.Concat([file.PrimaryName]).ToArray())}.g.cs"
+                    });
+                    continue;
+                }
+
+                if (file.Type == EmitType.Vertex)
+                {
+                    files.Add(new EmittedFile
+                    {
+                        Contents = new Emit.Pixel().GenerateShader(file, typeLookup),
+                        RelativePath = $"{Path.Combine(file.Components.Concat([file.PrimaryName]).ToArray())}.g.cs"
                     });
                     continue;
                 }
