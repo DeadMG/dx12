@@ -2,18 +2,29 @@
 
 namespace Streamline.Native
 {
-    [StructLayout(LayoutKind.Sequential, Pack = 1)]
-    internal struct BaseStructure
+    /// <summary>
+    /// sl::BaseStructure (sl_struct.h). Every Streamline struct starts with one of these; <see cref="next"/> chains
+    /// optional extension structs onto it.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public unsafe struct BaseStructure
     {
-        public IntPtr Next;
-        public StructType StructType;
-        public ulong StructVersion;
-
-        public BaseStructure(StructType type, ulong version)
+        public BaseStructure(Guid type, uint version)
         {
-            Next = IntPtr.Zero;
-            StructType = type;
-            StructVersion = version;
+            next = null;
+            structType = type;
+            structVersion = version;
         }
+
+        public BaseStructure* next;
+        public Guid structType;
+        public nuint structVersion;
+    }
+
+    /// <summary>Implemented by every struct that begins with a <see cref="BaseStructure"/>.</summary>
+    public interface IStreamlineStruct
+    {
+        static abstract Guid StructType { get; }
+        static abstract uint StructVersion { get; }
     }
 }
