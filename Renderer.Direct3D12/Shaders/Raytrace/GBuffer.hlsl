@@ -7,11 +7,6 @@ struct AtrousData
     Direction Normal;
 };
 
-bool filterData(AtrousData data)
-{
-    return data.Depth > 0;
-}
-
 uint2 packAtrous(AtrousData data)
 {    
     return uint2(asuint(data.Depth), (uint)data.Normal);

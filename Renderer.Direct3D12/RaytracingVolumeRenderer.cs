@@ -21,8 +21,6 @@ namespace Renderer.Direct3D12
         private readonly Shaders.Raytrace.RayGen.Camera cameraShader;
         private readonly Shaders.Raytrace.Filtering.Filter filterShader;
         private readonly Shaders.Raytrace.Miss.RadianceMiss radianceMiss;
-        private readonly Shaders.Raytrace.Filtering.Atrous atrousShader;
-        private readonly Shaders.Raytrace.Filtering.Variance varianceShader;
 
         private readonly Shaders.ObjectStep objectStep;
         private readonly ScreenSizeDependent<ScreenSizeRaytraceResources> screenRaytraceResources;
@@ -37,8 +35,6 @@ namespace Renderer.Direct3D12
             cameraShader = disposeTracker.Track(new Shaders.Raytrace.RayGen.Camera(permanentResources.Device));
             radianceMiss = disposeTracker.Track(new Shaders.Raytrace.Miss.RadianceMiss(permanentResources.Device));
             filterShader = disposeTracker.Track(new Shaders.Raytrace.Filtering.Filter(permanentResources.Device));
-            atrousShader = disposeTracker.Track(new Shaders.Raytrace.Filtering.Atrous(permanentResources.Device));
-            varianceShader = disposeTracker.Track(new Shaders.Raytrace.Filtering.Variance(permanentResources.Device));
 
             objectStep = disposeTracker.Track(new Shaders.ObjectStep(maxRays, objectRadiance, sphereRadiance, sphereIntersection));
 
@@ -82,7 +78,7 @@ namespace Renderer.Direct3D12
                 
                 AddRayGen(shaderTable, camera, tlasReservation.Offset);
                 AddMissShader(volume, shaderTable, outputTextureLease, atrousLease, dataLease, resources);
-                var instanceDescriptions = objectStep.PrepareRaytracing(volume, tlasReservation.Offset, resources, shaderTable, outputTextureLease, atrousLease, dataLease, frameData.PreviousFrameIlluminance).ToArray();
+                var instanceDescriptions = objectStep.PrepareRaytracing(volume, tlasReservation.Offset, resources, shaderTable, outputTextureLease, atrousLease, dataLease).ToArray();
                 
                 tlasReservation.Commit(CreateTLAS(resources, instanceDescriptions));
                 
@@ -96,21 +92,7 @@ namespace Renderer.Direct3D12
                 dispatchDesc.Height = camera.ScreenSize.Height;
                 commandList.DispatchRays(dispatchDesc);
                 
-                if (frameData.PreviousFrameIlluminance != null)
-                {
-                    commandList.Barrier(new Vortice.Direct3D12.BarrierGroup([new Vortice.Direct3D12.TextureBarrier {
-                        Resource = frameData.PreviousFrameIlluminance.Resource,
-                        SyncBefore = Vortice.Direct3D12.BarrierSync.Raytracing,
-                        SyncAfter = Vortice.Direct3D12.BarrierSync.All,
-                        AccessBefore = Vortice.Direct3D12.BarrierAccess.UnorderedAccess,
-                        AccessAfter = Vortice.Direct3D12.BarrierAccess.UnorderedAccess,
-                        LayoutBefore = Vortice.Direct3D12.BarrierLayout.UnorderedAccess,
-                        LayoutAfter = Vortice.Direct3D12.BarrierLayout.UnorderedAccess,
-                    }]));
-                    frameData.PreviousFrameIlluminance.Dispose();
-                }
-                
-                Filter(camera, resources, frameData, outputTextureLease, atrousLease, dataLease, renderTarget);
+                Composite(camera, resources, outputTextureLease, dataLease, renderTarget);
 
                 outputTextureLease.Dispose();
             }
@@ -118,7 +100,7 @@ namespace Renderer.Direct3D12
             frameCount++;
         }
 
-        private void Filter(Camera camera, FrameResources frameResources, ScreenSizeRaytraceResources resources, ResourcePool.ResourceLifetime<IlluminanceTextureKey> input, ResourcePool.ResourceLifetime<AtrousDataTextureKey> atrous, ResourcePool.ResourceLifetime<GBufferKey> inputData, Vortice.Direct3D12.ID3D12Resource renderTarget)
+        private void Composite(Camera camera, FrameResources frameResources, ScreenSizeRaytraceResources resources, ResourcePool.ResourceLifetime<IlluminanceTextureKey> input, ResourcePool.ResourceLifetime<GBufferKey> inputData, Vortice.Direct3D12.ID3D12Resource renderTarget)
         {
             var commandList = frameResources.Permanent.CommandList;
             var heapAccumulator = frameResources.HeapAccumulator;
@@ -141,91 +123,6 @@ namespace Renderer.Direct3D12
                 AccessBefore = Vortice.Direct3D12.BarrierAccess.UnorderedAccess,
                 AccessAfter = Vortice.Direct3D12.BarrierAccess.UnorderedAccess,
             }]));
-
-            var variance = resources.ResourcePool.LeaseResource(resources.VarianceTextureKey, $"{frameCount} variance starter texture");
-
-            commandList.SetPipelineState(varianceShader.PipelineState);
-            commandList.SetComputeRootSignature(varianceShader.RootSignature);
-            commandList.SetComputeRoot32BitConstants(0, [new Shaders.Data.VarianceRootParameters
-            {
-                 ImageHeight = camera.ScreenSize.Height,
-                 ImageWidth = camera.ScreenSize.Width,
-                 MeanTextureIndex = heapAccumulator.AddUAV(resources.ImageMeanTexture.Resource, resources.ImageMeanTexture.Key.UAV),
-                 IlluminanceTextureIndex = heapAccumulator.AddUAV(input.Resource, input.Key.UAV),
-                 AtrousDataIndex = heapAccumulator.AddUAV(atrous.Resource, atrous.Key.UAV),
-                 VarianceTextureIndex = heapAccumulator.AddUAV(variance.Resource, variance.Key.UAV)
-            }]);
-            commandList.Dispatch((uint)Math.Ceiling(camera.ScreenSize.Width / (float)32), (uint)Math.Ceiling(camera.ScreenSize.Height / (float)32), 1);
-
-            commandList.Barrier(new Vortice.Direct3D12.BarrierGroup([new Vortice.Direct3D12.TextureBarrier {
-                Resource = variance.Resource,
-                SyncBefore = Vortice.Direct3D12.BarrierSync.ComputeShading,
-                SyncAfter = Vortice.Direct3D12.BarrierSync.ComputeShading,
-                AccessBefore = Vortice.Direct3D12.BarrierAccess.UnorderedAccess,
-                AccessAfter = Vortice.Direct3D12.BarrierAccess.UnorderedAccess,
-                LayoutBefore = Vortice.Direct3D12.BarrierLayout.UnorderedAccess,
-                LayoutAfter = Vortice.Direct3D12.BarrierLayout.UnorderedAccess,
-            }]));
-
-            commandList.SetPipelineState(atrousShader.PipelineState);
-            commandList.SetComputeRootSignature(atrousShader.RootSignature);
-
-            ResourcePool.ResourceLifetime<IlluminanceTextureKey> output;
-            ResourcePool.ResourceLifetime<VarianceDataTextureKey> outputVariance;
-
-            for (int i = 0; i < 5; i++)
-            {
-                output = resources.ResourcePool.LeaseResource(resources.FrameTextureKey, $"{frameCount} a-trous illuminance output buffer {i + 1}");
-                outputVariance = resources.ResourcePool.LeaseResource(resources.VarianceTextureKey, $"{frameCount} a-trous variance output buffer {i + 1}");
-
-                commandList.SetComputeRoot32BitConstants(0, [new Shaders.Data.AtrousRootParameters
-                {
-                    ImageHeight = camera.ScreenSize.Height,
-                    ImageWidth = camera.ScreenSize.Width,
-                    StepWidth = i + 1,
-                    OutputIlluminanceTextureIndex = heapAccumulator.AddUAV(output.Resource, output.Key.UAV),
-                    InputDataIndex = heapAccumulator.AddUAV(atrous.Resource, atrous.Key.UAV),
-                    InputIlluminanceTextureIndex = heapAccumulator.AddUAV(input.Resource, input.Key.UAV),
-                    InputVarianceTextureIndex = heapAccumulator.AddUAV(variance.Resource, variance.Key.UAV),
-                    OutputVarianceTextureIndex = heapAccumulator.AddUAV(outputVariance.Resource, outputVariance.Key.UAV),
-                }]);
-                commandList.Dispatch((uint)Math.Ceiling(camera.ScreenSize.Width / (float)32), (uint)Math.Ceiling(camera.ScreenSize.Height / (float)32), 1);
-                
-                commandList.Barrier(new Vortice.Direct3D12.BarrierGroup([
-                    new Vortice.Direct3D12.TextureBarrier {
-                        Resource = output.Resource,
-                        SyncBefore = Vortice.Direct3D12.BarrierSync.ComputeShading,
-                        SyncAfter = Vortice.Direct3D12.BarrierSync.ComputeShading,
-                        AccessBefore = Vortice.Direct3D12.BarrierAccess.UnorderedAccess,
-                        AccessAfter = Vortice.Direct3D12.BarrierAccess.UnorderedAccess,
-                        LayoutBefore = Vortice.Direct3D12.BarrierLayout.UnorderedAccess,
-                        LayoutAfter = Vortice.Direct3D12.BarrierLayout.UnorderedAccess,
-                    },
-                    new Vortice.Direct3D12.TextureBarrier {
-                        Resource = outputVariance.Resource,
-                        SyncBefore = Vortice.Direct3D12.BarrierSync.ComputeShading,
-                        SyncAfter = Vortice.Direct3D12.BarrierSync.ComputeShading,
-                        AccessBefore = Vortice.Direct3D12.BarrierAccess.UnorderedAccess,
-                        AccessAfter = Vortice.Direct3D12.BarrierAccess.UnorderedAccess,
-                        LayoutBefore = Vortice.Direct3D12.BarrierLayout.UnorderedAccess,
-                        LayoutAfter = Vortice.Direct3D12.BarrierLayout.UnorderedAccess,
-                    }
-                ]));
-
-                if (i == 2)
-                {
-                    // Keep the input for the next frame
-                    resources.PreviousFrameIlluminance = input;
-                } 
-                else
-                {
-                    input.Dispose();
-                }
-                variance.Dispose();
-
-                variance = outputVariance;
-                input = output;
-            }
 
             using (var outputTextureLease = resources.ResourcePool.LeaseResource(resources.FrameTextureKey, $"{frameCount} output texture"))
             {
@@ -277,9 +174,6 @@ namespace Renderer.Direct3D12
                     }
                 ]));
             }
-
-            variance.Dispose();
-            input.Dispose();
         }
 
         private void AddRayGen(ShaderBindingTable shaderTable, Camera camera, uint tlas)

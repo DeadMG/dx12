@@ -144,32 +144,6 @@ namespace Renderer.Direct3D12
                     var depthNormal = new GraphResource { Type = new UAVGraphResourceType { Format = Vortice.DXGI.Format.R32G32_UInt, Height = size.Height, Width = size.Width }, Usage = new GpuWriteUsage() };
                     var illuminance = new GraphResource { Type = new UAVGraphResourceType { Format = Vortice.DXGI.Format.R8G8B8A8_UInt, Height = size.Height, Width = size.Width }, Usage = new GpuWriteUsage() };
                     var albedoEmission = new GraphResource { Type = new UAVGraphResourceType { Format = Vortice.DXGI.Format.R32G32_UInt, Height = size.Height, Width = size.Width }, Usage = new GpuWriteUsage() };
-                    var variance = new GraphResource { Type = new UAVGraphResourceType { Format = Vortice.DXGI.Format.R32G32B32A32_Float, Height = size.Height, Width = size.Width }, Usage = new GpuWriteUsage() };
-                    var mean = new GraphResource { Type = new UAVGraphResourceType { Format = Vortice.DXGI.Format.R32G32B32A32_Float, Height = size.Height, Width = size.Width }, Usage = new GpuWriteUsage() };
-                    
-                    var atrous = new List<AtrousPassOperation>
-                    {
-                        new AtrousPassOperation
-                        {
-                            InputDepthNormal = depthNormal,
-                            InputIlluminance = illuminance,
-                            InputVariance = variance,
-                            OutputIlluminance = new GraphResource { Type = illuminance.Type, Usage = new GpuWriteUsage() },
-                            OutputVariance = new GraphResource { Type = variance.Type, Usage = new GpuWriteUsage() }
-                        }
-                    };
-                    
-                    for (int i = 1; i < 5; i++)
-                    {
-                        atrous.Add(new AtrousPassOperation
-                        {
-                            InputDepthNormal = depthNormal,
-                            InputIlluminance = atrous[i - 1].OutputIlluminance,
-                            InputVariance = atrous[i - 1].OutputVariance,
-                            OutputIlluminance = new GraphResource { Type = illuminance.Type, Usage = new GpuWriteUsage() },
-                            OutputVariance = new GraphResource { Type = variance.Type, Usage = new GpuWriteUsage() }
-                        });
-                    }
 
                     var sbtTlas = new PrepareSBTAndTLASOperation
                     {
@@ -185,27 +159,16 @@ namespace Renderer.Direct3D12
                     {
                         OutputDepthNormal = depthNormal,
                         OutputIlluminance = illuminance,
-                        HistoryIlluminance = new HistoryGraphResource { Frames = -1, Of = atrous[2].OutputIlluminance },
                         OutputAlbedoEmission = albedoEmission,
                         LightData = new GraphResource { Usage = new CpuWriteUsage(), Type = BufferGraphResourceType.Of<Shaders.Data.LightSource>(1) },
                         SBT = sbtTlas.SBT,
                         TLAS = sbtTlas.TLAS,
                     });
                     
-                    graph.Operations.Add(new ComputeMeanVarianceOperation
-                    {
-                        InputDepthNormal = depthNormal,
-                        InputIlluminance = illuminance,
-                        OutputMean = mean,
-                        OutputVariance = variance,
-                    });
-                    
-                    graph.Operations.AddRange(atrous);
-                    
                     graph.Operations.Add(new ImageFinaliseOperation
                     {
                         InputAlbedoEmission = albedoEmission,
-                        InputIlluminance = atrous.Last().OutputIlluminance,
+                        InputIlluminance = illuminance,
                         OutputIlluminance = new GraphResource { Usage = new GpuWriteUsage(), Type = illuminance.Type }
                     });
 
