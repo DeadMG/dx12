@@ -92,7 +92,7 @@ namespace Renderer.Direct3D12
                 dispatchDesc.Height = camera.ScreenSize.Height;
                 commandList.DispatchRays(dispatchDesc);
                 
-                Composite(camera, resources, outputTextureLease, dataLease, renderTarget);
+                Composite(camera, resources, frameData, outputTextureLease, dataLease, renderTarget);
 
                 outputTextureLease.Dispose();
             }
