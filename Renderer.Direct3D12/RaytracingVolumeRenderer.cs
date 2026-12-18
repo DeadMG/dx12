@@ -71,14 +71,14 @@ namespace Renderer.Direct3D12
             var commandList = resources.Permanent.CommandList;
 
             using (var dataLease = frameData.ResourcePool.LeaseResource(frameData.FrameDataKey, $"Frame {frameCount} data buffer"))
-            using (var atrousLease = frameData.ResourcePool.LeaseResource(frameData.AtrousTextureKey, $"Frame {frameCount} atrous buffer"))
+            using (var depthNormalLease = frameData.ResourcePool.LeaseResource(frameData.DepthNormalTextureKey, $"Frame {frameCount} depth/normal buffer"))
             {
                 var outputTextureLease = frameData.ResourcePool.LeaseResource(frameData.FrameTextureKey, $"Frame {frameCount} raytrace output texture");
                 var tlasReservation = resources.HeapAccumulator.ReserveRaytracingStructure();
                 
                 AddRayGen(shaderTable, camera, tlasReservation.Offset);
-                AddMissShader(volume, shaderTable, outputTextureLease, atrousLease, dataLease, resources);
-                var instanceDescriptions = objectStep.PrepareRaytracing(volume, tlasReservation.Offset, resources, shaderTable, outputTextureLease, atrousLease, dataLease).ToArray();
+                AddMissShader(volume, shaderTable, outputTextureLease, depthNormalLease, dataLease, resources);
+                var instanceDescriptions = objectStep.PrepareRaytracing(volume, tlasReservation.Offset, resources, shaderTable, outputTextureLease, depthNormalLease, dataLease).ToArray();
                 
                 tlasReservation.Commit(CreateTLAS(resources, instanceDescriptions));
                 
@@ -190,7 +190,7 @@ namespace Renderer.Direct3D12
             }.GetBytes());
         }
 
-        private void AddMissShader(Volume volume, ShaderBindingTable shaderTable, ResourcePool.ResourceLifetime<IlluminanceTextureKey> illuminanceTexture, ResourcePool.ResourceLifetime<AtrousDataTextureKey> atrous, ResourcePool.ResourceLifetime<GBufferKey> data, FrameResources resources)
+        private void AddMissShader(Volume volume, ShaderBindingTable shaderTable, ResourcePool.ResourceLifetime<IlluminanceTextureKey> illuminanceTexture, ResourcePool.ResourceLifetime<DepthNormalDataTextureKey> depthNormal, ResourcePool.ResourceLifetime<GBufferKey> data, FrameResources resources)
         {
             var mapData = resources.Permanent.MapResourceCache.Get(volume.Map, resources);
 
@@ -205,7 +205,7 @@ namespace Renderer.Direct3D12
                 Seed = mapData.Seed,
                 AmbientLight = volume.Map.AmbientLightLevel,
                 CategoryIndex = resources.HeapAccumulator.AddStructuredBuffer(mapData.Categories),
-                AtrousDataTextureIndex = resources.HeapAccumulator.AddUAV(atrous.Resource, atrous.Key.UAV),
+                DepthNormalDataTextureIndex = resources.HeapAccumulator.AddUAV(depthNormal.Resource, depthNormal.Key.UAV),
             };
 
             shaderTable.AddMiss(radianceMiss.Export, parameters.GetBytes());

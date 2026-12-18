@@ -49,7 +49,7 @@ namespace Renderer.Direct3D12.Shaders
             disposeTracker.Dispose();
         }
 
-        public IEnumerable<Vortice.Direct3D12.RaytracingInstanceDescription> PrepareRaytracing(Volume volume, uint tlasIndex, FrameResources resources, ShaderBindingTable table, ResourcePool.ResourceLifetime<IlluminanceTextureKey> illuminanceTexture, ResourcePool.ResourceLifetime<AtrousDataTextureKey> atrous, ResourcePool.ResourceLifetime<GBufferKey> data)
+        public IEnumerable<Vortice.Direct3D12.RaytracingInstanceDescription> PrepareRaytracing(Volume volume, uint tlasIndex, FrameResources resources, ShaderBindingTable table, ResourcePool.ResourceLifetime<IlluminanceTextureKey> illuminanceTexture, ResourcePool.ResourceLifetime<DepthNormalDataTextureKey> depthNormal, ResourcePool.ResourceLifetime<GBufferKey> data)
         {
             var lights = volume.Units.Select(u => LightSource(u, resources)).Concat(volume.Map.Objects.Select(o => LightSource(o, resources))).Where(s => s.Power > 0).ToArray();
             var lightBuffer = resources.TransferToUpload(lights);
@@ -59,7 +59,7 @@ namespace Renderer.Direct3D12.Shaders
                 .Select(u => new InstanceDescription
                 {
                     BLAS = GetBLAS(u.Blueprint.Name, u.Blueprint.Mesh, resources),
-                    HitGroup = GetHitGroup(table, lightIndex, tlasIndex, data, atrous, illuminanceTexture, volume.Map.AmbientLightLevel, u.WorldMatrix, u.Blueprint.Mesh, resources),
+                    HitGroup = GetHitGroup(table, lightIndex, tlasIndex, data, depthNormal, illuminanceTexture, volume.Map.AmbientLightLevel, u.WorldMatrix, u.Blueprint.Mesh, resources),
                     Transform = u.WorldMatrix
                 });
 
@@ -67,7 +67,7 @@ namespace Renderer.Direct3D12.Shaders
                 .Select(o => new InstanceDescription
                 {
                     BLAS = GetBLAS(o.Name, o.Geometry, resources),
-                    HitGroup = GetHitGroup(table, lightIndex, tlasIndex, data, atrous, illuminanceTexture, volume.Map.AmbientLightLevel, o.WorldMatrix, o.Geometry, resources),
+                    HitGroup = GetHitGroup(table, lightIndex, tlasIndex, data, depthNormal, illuminanceTexture, volume.Map.AmbientLightLevel, o.WorldMatrix, o.Geometry, resources),
                     Transform = o.WorldMatrix
                 });
 
@@ -84,22 +84,22 @@ namespace Renderer.Direct3D12.Shaders
                 });
         }
 
-        private int GetHitGroup(ShaderBindingTable shaderTable, uint lightIndex, uint tlasIndex, ResourcePool.ResourceLifetime<GBufferKey> data, ResourcePool.ResourceLifetime<AtrousDataTextureKey> atrous, ResourcePool.ResourceLifetime<IlluminanceTextureKey> illuminance, float ambientLight, Matrix4x4 worldMatrix, IGeometry geometry, FrameResources resources)
+        private int GetHitGroup(ShaderBindingTable shaderTable, uint lightIndex, uint tlasIndex, ResourcePool.ResourceLifetime<GBufferKey> data, ResourcePool.ResourceLifetime<DepthNormalDataTextureKey> depthNormal, ResourcePool.ResourceLifetime<IlluminanceTextureKey> illuminance, float ambientLight, Matrix4x4 worldMatrix, IGeometry geometry, FrameResources resources)
         {
             if (geometry is SphereGeometry sphere)
             {
-                return PrepareSphereHitGroup(shaderTable, data, atrous, illuminance, resources, worldMatrix, sphere);
+                return PrepareSphereHitGroup(shaderTable, data, depthNormal, illuminance, resources, worldMatrix, sphere);
             }
 
             if (geometry is Mesh mesh)
             {
-                return PrepareMeshHitGroup(shaderTable, lightIndex, tlasIndex, data, atrous, illuminance, ambientLight, mesh, resources);
+                return PrepareMeshHitGroup(shaderTable, lightIndex, tlasIndex, data, depthNormal, illuminance, ambientLight, mesh, resources);
             }
 
             throw new InvalidOperationException();
         }
 
-        private int PrepareSphereHitGroup(ShaderBindingTable shaderTable, ResourcePool.ResourceLifetime<GBufferKey> data, ResourcePool.ResourceLifetime<AtrousDataTextureKey> atrous, ResourcePool.ResourceLifetime<IlluminanceTextureKey> illuminance, FrameResources frameResources, Matrix4x4 worldMatrix, SphereGeometry sphere)
+        private int PrepareSphereHitGroup(ShaderBindingTable shaderTable, ResourcePool.ResourceLifetime<GBufferKey> data, ResourcePool.ResourceLifetime<DepthNormalDataTextureKey> depthNormal, ResourcePool.ResourceLifetime<IlluminanceTextureKey> illuminance, FrameResources frameResources, Matrix4x4 worldMatrix, SphereGeometry sphere)
         {
             var pos = Vector3.Transform(new Vector3(0, 0, 0), worldMatrix);
             var size = Vector3.TransformNormal(new Vector3(1, 0, 0), worldMatrix).Length();
@@ -112,13 +112,13 @@ namespace Renderer.Direct3D12.Shaders
                 EmissionColour = sphere.Material.EmissionColour,
                 DataIndex = frameResources.HeapAccumulator.AddUAV(data.Resource, data.Key.UAV),
                 IlluminanceTextureIndex = frameResources.HeapAccumulator.AddUAV(illuminance.Resource, illuminance.Key.UAV),
-                AtrousDataTextureIndex = frameResources.HeapAccumulator.AddUAV(atrous.Resource, atrous.Key.UAV),
+                DepthNormalDataTextureIndex = frameResources.HeapAccumulator.AddUAV(depthNormal.Resource, depthNormal.Key.UAV),
             }.GetBytes();
 
             return shaderTable.AddHit("SphereRadiance", parameters);
         }
 
-        private int PrepareMeshHitGroup(ShaderBindingTable shaderTable, uint lightIndex, uint tlasIndex, ResourcePool.ResourceLifetime<GBufferKey> data, ResourcePool.ResourceLifetime<AtrousDataTextureKey> atrous, ResourcePool.ResourceLifetime<IlluminanceTextureKey> illuminance, float ambientLight, Mesh mesh, FrameResources resources)
+        private int PrepareMeshHitGroup(ShaderBindingTable shaderTable, uint lightIndex, uint tlasIndex, ResourcePool.ResourceLifetime<GBufferKey> data, ResourcePool.ResourceLifetime<DepthNormalDataTextureKey> depthNormal, ResourcePool.ResourceLifetime<IlluminanceTextureKey> illuminance, float ambientLight, Mesh mesh, FrameResources resources)
         {
             var meshData = resources.Permanent.MeshResourceCache.Load(mesh, resources);
 
@@ -132,7 +132,7 @@ namespace Renderer.Direct3D12.Shaders
                 TrianglesIndex = resources.HeapAccumulator.AddStructuredBuffer(meshData.Triangles),
                 DataIndex = resources.HeapAccumulator.AddUAV(data.Resource, data.Key.UAV),
                 IlluminanceTextureIndex = resources.HeapAccumulator.AddUAV(illuminance.Resource, illuminance.Key.UAV),
-                AtrousDataTextureIndex = resources.HeapAccumulator.AddUAV(atrous.Resource, atrous.Key.UAV),
+                DepthNormalDataTextureIndex = resources.HeapAccumulator.AddUAV(depthNormal.Resource, depthNormal.Key.UAV),
             }.GetBytes();
 
             return shaderTable.AddHit("ObjectRadiance", parameters);
