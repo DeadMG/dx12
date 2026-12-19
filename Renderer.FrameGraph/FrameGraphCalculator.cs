@@ -1,5 +1,4 @@
-﻿using Data.Space;
-using Platform.Contracts;
+﻿using Platform.Contracts;
 using Renderer.FrameGraph.Definitions;
 using Renderer.FrameGraph.Definitions.Operations;
 
@@ -13,51 +12,58 @@ namespace Renderer.FrameGraph
         private readonly GraphResourceKey depthNormalKey = new GraphResourceKey { Description = "Depth normal", Key = Guid.NewGuid() };
         private readonly GraphResourceKey accumulatorKey = new GraphResourceKey { Description = "Accumulator texture", Key = Guid.NewGuid() };
 
-        public PresentOperation GetFrameGraph(ScreenSize screenSize, TextureFormat backBufferFormat, FramePasses passes)
+        public Graph GetFrameGraph(FramePasses passes)
         {
-            var accumulator = new GraphResource { Key = accumulatorKey, Type = new BackBufferCompatibleResourceType { } };
+            var accumulator = new GraphResource { Key = accumulatorKey, Type = new TextureResourceType { Format = TextureFormat.BackBufferFormat, Dimensions = new BackBufferDimension() } };
 
             var presentDependencies = new List<IGraphOperation>();
 
             if (passes.Raytrace != null)
             {
-                presentDependencies.Add(RaytracePass(screenSize, accumulator, passes.Raytrace));
+                presentDependencies.AddRange(RaytracePass(accumulator, passes.Raytrace));
+            } 
+            else
+            {
+                presentDependencies.Add(new ClearOperation { Target = accumulator, ClearColour = new Data.Space.RGBA { A = 1, G = 0, B = 0, R = 0 } });
             }
 
             if (passes.DrawUI != null)
             {
-                presentDependencies.Add(DrawUIPass(screenSize, accumulator, presentDependencies, passes.DrawUI));
+                presentDependencies.Add(DrawUIPass(accumulator, passes.DrawUI));
             }
 
-            return new PresentOperation { SourceTexture = accumulator, Dependencies = presentDependencies.ToArray() };
+            return new Graph
+            {
+                Operations = presentDependencies.ToArray(),
+                Output = accumulator,
+            };
         }
 
-        private IGraphOperation RaytracePass(ScreenSize screenSize, IGraphResource target, RaytracePass pass)
+        private IEnumerable<IGraphOperation> RaytracePass(IGraphResource target, RaytracePass pass)
         {
             var tlas = new PrepareTLASOperation
             {
                 TLAS = new GraphResource { Type = new ASGraphResourceType { }, Key = tlasKey },
-                Dependencies = [],
             };
 
             var raytrace = new RaytraceOperation
             {
                 TLAS = tlas.TLAS,
-                OutputAlbedo = new GraphResource { Type = new UAVGraphResourceType { Height = screenSize.Height, Width = screenSize.Width, Format = TextureFormat.A8B8G8R8_UNorm }, Key = albedoKey },
-                OutputColour = new GraphResource { Type = new UAVGraphResourceType { Height = screenSize.Height, Width = screenSize.Width, Format = TextureFormat.A8B8G8R8_UNorm }, Key = raytraceColourKey },
-                OutputDepthNormal = new GraphResource { Type = new UAVGraphResourceType { Height = screenSize.Height, Width = screenSize.Width, Format = TextureFormat.R32G32_Uint }, Key = depthNormalKey },
-                Dependencies = [tlas],
+                OutputAlbedo = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R8G8B8A8_UNorm }, Key = albedoKey },
+                OutputColour = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.BackBufferFormat }, Key = raytraceColourKey },
+                OutputDepthNormal = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R32G32_Uint }, Key = depthNormalKey },
             };
 
-            return new CopyOperation { Dependencies = [raytrace], Source = raytrace.OutputColour, Dest = target };
+            var copy = new CopyOperation { Source = raytrace.OutputColour, Destination = target };
+
+            return [tlas, raytrace, copy];
         }
 
-        private IGraphOperation DrawUIPass(ScreenSize screenSize, IGraphResource target, IEnumerable<IGraphOperation> existingDependencies, DrawUIPass pass)
+        private IGraphOperation DrawUIPass(IGraphResource target, DrawUIPass pass)
         {
             return new RasterOperation
             {
-                RenderTarget = target,
-                Dependencies = existingDependencies.ToArray(),
+                RenderTarget = target
             };
         }
     }

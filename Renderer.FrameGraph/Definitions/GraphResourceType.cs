@@ -1,7 +1,4 @@
-﻿using System.Numerics;
-using System.Runtime.InteropServices;
-
-namespace Renderer.FrameGraph.Definitions
+﻿namespace Renderer.FrameGraph.Definitions
 {
     public interface IGraphResourceType
     {
@@ -11,45 +8,17 @@ namespace Renderer.FrameGraph.Definitions
     {
     }
 
-    public class BufferGraphResourceType : IGraphResourceType
-    {
-        public required uint Stride { get; init; }
-        public required uint Alignment { get; init; }
-        public required uint Elements { get; init; }
-
-        public static BufferGraphResourceType Of<T>(uint elements)
-        {
-            return new BufferGraphResourceType 
-            {
-                Alignment = BitOperations.RoundUpToPowerOf2((uint)Marshal.SizeOf<T>()),
-                Stride = (uint)Marshal.SizeOf<T>(),
-                Elements = elements
-            };
-        }
-    }
-
-    public class UAVGraphResourceType : IGraphResourceType
+    public class TextureResourceType : IGraphResourceType
     {
         public required TextureFormat Format { get; init; }
-        public required uint Width { get; init; }
-        public required uint Height { get; init; }
-    }
-
-    public class RenderTargetResourceType : IGraphResourceType
-    {
-        public required TextureFormat Format { get; init; }
-        public required uint Width { get; init; }
-        public required uint Height { get; init; }
-    }
-
-    public class BackBufferCompatibleResourceType : IGraphResourceType
-    {
+        public required IResourceDimension Dimensions { get; init; }
     }
 
     public enum TextureFormat
     {
-        A8B8G8R8_Uint,
-        A8B8G8R8_UNorm,
+        R8G8B8A8_UNorm,
         R32G32_Uint,
+
+        BackBufferFormat, // NOT a specific format, whatever the backend decides is best.
     }
 }

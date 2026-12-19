@@ -3,10 +3,8 @@
     public class RasterOperation : IGraphOperation
     {
         public required IGraphResource RenderTarget { get; init; }
-        public required IEnumerable<IGraphOperation> Dependencies { get; init; }
 
-        public IEnumerable<IGraphResource> ReadResources => [RenderTarget];
-        public IEnumerable<IGraphResource> WriteResources => [RenderTarget];
-        public bool SideEffects => false;
+        public IEnumerable<ResourceAccess> ReadResources => [new ResourceAccess { Resource = RenderTarget, Type = ResourceAccessType.RenderTarget }];
+        public IEnumerable<ResourceAccess> WriteResources => [new ResourceAccess { Resource = RenderTarget, Type = ResourceAccessType.RenderTarget }];
     }
 }

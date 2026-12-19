@@ -3,11 +3,9 @@
     public class CopyOperation : IGraphOperation
     {
         public required IGraphResource Source { get; init; }
-        public required IGraphResource Dest { get; init; }
-        public required IEnumerable<IGraphOperation> Dependencies { get; init; }
+        public required IGraphResource Destination { get; init; }
 
-        public IEnumerable<IGraphResource> ReadResources => [Source];
-        public IEnumerable<IGraphResource> WriteResources => [Dest];
-        public bool SideEffects => false;
+        public IEnumerable<ResourceAccess> ReadResources => [new ResourceAccess { Resource = Source, Type = ResourceAccessType.CopySource }];
+        public IEnumerable<ResourceAccess> WriteResources => [new ResourceAccess { Resource = Destination, Type = ResourceAccessType.CopyDestination }];
     }
 }
