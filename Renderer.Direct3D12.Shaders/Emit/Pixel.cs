@@ -11,7 +11,7 @@
 using System.Runtime.InteropServices;
 
 namespace Renderer.Direct3D12.{String.Join(".", result.Components)} {{
-    internal class {name} : IDisposable {{
+    internal class {name} : IRasteriserShader {{
         private readonly DisposeTracker disposeTracker = new DisposeTracker();
         private readonly Vortice.Direct3D12.ID3D12RootSignature signature;
 

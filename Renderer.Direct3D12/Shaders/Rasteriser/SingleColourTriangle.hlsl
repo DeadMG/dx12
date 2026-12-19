@@ -6,13 +6,13 @@ struct VSOut
     float4 Position : SV_Position;
 };
 
-struct VertexParameters
+struct VertexTriangleParameters
 {
     uint TrianglesIndex;
 };
 
 // Camera matrices
-ConstantBuffer<VertexParameters> VertexData : register(b0);
+ConstantBuffer<VertexTriangleParameters> VertexData : register(b0);
 
 [shader("vertex")]
 VSOut RasterVertex(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
@@ -23,8 +23,6 @@ VSOut RasterVertex(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
     VSOut ret;
     ret.Colour = tri.Colour;
     ret.Position = float4(vertexId % 3 == 0 ? tri.A : vertexId % 3 == 1 ? tri.B : tri.C, 0.5, 1);
-    ret.Position.x = ret.Position.x;
-    ret.Position.y = ret.Position.y;
     return ret;
 }
 
