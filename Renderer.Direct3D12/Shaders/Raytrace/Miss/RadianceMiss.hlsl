@@ -13,7 +13,7 @@ struct StarfieldParameters
     float AmbientLight;
     uint CategoryIndex;
     uint DataIndex;
-    uint IlluminanceTextureIndex;
+    uint OutputTextureIndex;
     uint DepthNormalDataTextureIndex;
 };
 
@@ -116,10 +116,11 @@ void RadianceMiss(inout RadiancePayload payload)
         float brightness = spotNoise(spherical, Parameters.NoiseScale, Parameters.NoiseCutoff);
         float distribution = spotNoise(spherical, Parameters.TemperatureScale, 0);
         
+        float4 starColour = float4(brightness * colour(distribution), 1);
+        
         RWStructuredBuffer<RaytracingOutputData> dataBuffer = ResourceDescriptorHeap[Parameters.DataIndex];
         RaytracingOutputData data;
-        data.Albedo = asColour(float4(brightness * colour(distribution), 1));
-        data.Emission = asColour(float4(0, 0, 0, 0));
+        data.Albedo = asColour(starColour);
         dataBuffer[raytracingIndex()] = data;
         
         RWTexture2D<uint2> DepthNormalTexture = ResourceDescriptorHeap[Parameters.DepthNormalDataTextureIndex];
@@ -128,8 +129,8 @@ void RadianceMiss(inout RadiancePayload payload)
         depthNormal.Depth = 0;
         DepthNormalTexture[DispatchRaysIndex().xy] = packDepthNormal(depthNormal);
         
-        RWTexture2D<float4> illuminanceTexture = ResourceDescriptorHeap[Parameters.IlluminanceTextureIndex];
-        illuminanceTexture[DispatchRaysIndex().xy] = float4(1, 1, 1, 1);
+        RWTexture2D<float4> outputTexture = ResourceDescriptorHeap[Parameters.OutputTextureIndex];
+        outputTexture[DispatchRaysIndex().xy] = starColour;
     }
     else
     {

@@ -14,6 +14,8 @@ namespace Renderer.Direct3D12
 
             var numElements = (uint)(screenSize.Width * screenSize.Height);
 
+            // Primary-hit albedo, written by the hit/miss shaders.
+            // Nothing reads it yet: it is kept as the albedo guide for DLSS Ray Reconstruction.
             FrameDataKey = new GBufferKey
             {
                 HeapType = Vortice.Direct3D12.HeapType.Default,
@@ -42,7 +44,8 @@ namespace Renderer.Direct3D12
                 }
             };
 
-            FrameTextureKey = new IlluminanceTextureKey
+            // Final colour (emission + incoming light * albedo), written by the hit/miss shaders and copied to the render target.
+            FrameTextureKey = new OutputTextureKey
             {
                 HeapType = Vortice.Direct3D12.HeapType.Default,
                 InitialLayout = Vortice.Direct3D12.BarrierLayout.UnorderedAccess,
@@ -91,13 +94,13 @@ namespace Renderer.Direct3D12
 
         public ResourcePool ResourcePool { get; }
         public GBufferKey FrameDataKey { get; }
-        public IlluminanceTextureKey FrameTextureKey { get; }
+        public OutputTextureKey FrameTextureKey { get; }
         public DepthNormalDataTextureKey DepthNormalTextureKey { get; }
 
         public void Dispose() => disposeTracker.Dispose();
 
         public class GBufferKey : ResourcePool.UAVResourceKey { }
-        public class IlluminanceTextureKey : ResourcePool.UAVResourceKey { }
+        public class OutputTextureKey : ResourcePool.UAVResourceKey { }
         public class DepthNormalDataTextureKey : ResourcePool.UAVResourceKey { }
     }
 }

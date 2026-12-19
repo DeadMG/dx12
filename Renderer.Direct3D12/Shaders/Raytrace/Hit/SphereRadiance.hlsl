@@ -13,7 +13,6 @@ void SphereRadiance(inout RadiancePayload payload, SphereAttributes attrib)
         RWStructuredBuffer<RaytracingOutputData> dataBuffer = ResourceDescriptorHeap[Sphere.DataIndex];
         RaytracingOutputData data;
         data.Albedo = asColour(float4(Sphere.Colour, 1));
-        data.Emission = asColour(float4(0, 0, 0, 0));
         dataBuffer[raytracingIndex()] = data;
         
         RWTexture2D<uint2> DepthNormalTexture = ResourceDescriptorHeap[Sphere.DepthNormalDataTextureIndex];
@@ -22,8 +21,8 @@ void SphereRadiance(inout RadiancePayload payload, SphereAttributes attrib)
         depthNormal.Depth = 0;
         DepthNormalTexture[DispatchRaysIndex().xy] = packDepthNormal(depthNormal);
         
-        RWTexture2D<float4> illuminanceTexture = ResourceDescriptorHeap[Sphere.IlluminanceTextureIndex];
-        illuminanceTexture[DispatchRaysIndex().xy] = float4(1, 1, 1, 1);
+        RWTexture2D<float4> outputTexture = ResourceDescriptorHeap[Sphere.OutputTextureIndex];
+        outputTexture[DispatchRaysIndex().xy] = float4(Sphere.Colour, 1);
     }
     else
     {

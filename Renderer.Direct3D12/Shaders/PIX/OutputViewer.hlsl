@@ -13,5 +13,5 @@ void main(int2 id : SV_DispatchThreadID)
     if (dataIndex >= numstructs)
         return;
     
-    PixExt_StorePixel_Float(id, float4(Data[dataIndex].Normal, 1));
+    PixExt_StorePixel_Float(id, asFloat(Data[dataIndex].Albedo));
 }

@@ -145,8 +145,8 @@ namespace Renderer.Direct3D12
 
                     var graph = new RenderGraph();
                     var depthNormal = new GraphResource { Type = new UAVGraphResourceType { Format = Vortice.DXGI.Format.R32G32_UInt, Height = size.Height, Width = size.Width }, Usage = new GpuWriteUsage() };
-                    var illuminance = new GraphResource { Type = new UAVGraphResourceType { Format = Vortice.DXGI.Format.R8G8B8A8_UInt, Height = size.Height, Width = size.Width }, Usage = new GpuWriteUsage() };
-                    var albedoEmission = new GraphResource { Type = new UAVGraphResourceType { Format = Vortice.DXGI.Format.R32G32_UInt, Height = size.Height, Width = size.Width }, Usage = new GpuWriteUsage() };
+                    var colour = new GraphResource { Type = new UAVGraphResourceType { Format = Vortice.DXGI.Format.R8G8B8A8_UInt, Height = size.Height, Width = size.Width }, Usage = new GpuWriteUsage() };
+                    var albedo = new GraphResource { Type = new UAVGraphResourceType { Format = Vortice.DXGI.Format.R8G8B8A8_UNorm, Height = size.Height, Width = size.Width }, Usage = new GpuWriteUsage() };
 
                     var sbtTlas = new PrepareSBTAndTLASOperation
                     {
@@ -161,18 +161,11 @@ namespace Renderer.Direct3D12
                     graph.Operations.Add(new RaytraceOperation
                     {
                         OutputDepthNormal = depthNormal,
-                        OutputIlluminance = illuminance,
-                        OutputAlbedoEmission = albedoEmission,
+                        OutputColour = colour,
+                        OutputAlbedo = albedo,
                         LightData = new GraphResource { Usage = new CpuWriteUsage(), Type = BufferGraphResourceType.Of<Shaders.Data.LightSource>(1) },
                         SBT = sbtTlas.SBT,
                         TLAS = sbtTlas.TLAS,
-                    });
-                    
-                    graph.Operations.Add(new ImageFinaliseOperation
-                    {
-                        InputAlbedoEmission = albedoEmission,
-                        InputIlluminance = illuminance,
-                        OutputIlluminance = new GraphResource { Usage = new GpuWriteUsage(), Type = illuminance.Type }
                     });
 
                     using (var frameLease = frameTracker.Get())
