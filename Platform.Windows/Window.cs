@@ -169,7 +169,7 @@ namespace Platform.Windows
                 return 0;
             }
 
-            return DefWindowProc(hWnd, msg, wParam, lParam);
+            return DefWindowProcW(hWnd, msg, wParam, lParam);
         }
 
         private ScreenPosition PosFromLparam(IntPtr lParam)
@@ -278,7 +278,7 @@ namespace Platform.Windows
         static extern IntPtr DispatchMessage([In] ref MSG lpmsg);
 
         [DllImport("user32.dll", SetLastError = true)]
-        static extern IntPtr DefWindowProc(IntPtr hWnd, uint uMsg, IntPtr wParam, IntPtr lParam);
+        static extern IntPtr DefWindowProcW(IntPtr hWnd, uint uMsg, IntPtr wParam, IntPtr lParam);
 
         [DllImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
