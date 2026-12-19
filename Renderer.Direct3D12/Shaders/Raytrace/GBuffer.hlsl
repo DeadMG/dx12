@@ -1,4 +1,3 @@
-#include "Colour.hlsl"
 #include "Direction.hlsl"
 
 // Primary-hit depth and normal. Previously the SVGF edge-stopping guide; kept as

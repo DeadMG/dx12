@@ -15,7 +15,7 @@ struct ObjectRadianceParameters
     uint TrianglesIndex;
     uint LightsIndex;
     uint TLASIndex;
-    uint DataIndex;
+    uint AlbedoTextureIndex;
     uint OutputTextureIndex;
     uint DepthNormalDataTextureIndex;
 };
@@ -116,10 +116,8 @@ void ObjectRadiance(inout RadiancePayload payload, TriangleAttributes attrib)
        
     if (depth == 1)
     {        
-        RWStructuredBuffer<RaytracingOutputData> dataBuffer = ResourceDescriptorHeap[Settings.DataIndex];
-        RaytracingOutputData data;
-        data.Albedo = asColour(float4(t.Colour, 1));
-        dataBuffer[raytracingIndex()] = data;
+        RWTexture2D<float4> albedoTexture = ResourceDescriptorHeap[Settings.AlbedoTextureIndex];
+        albedoTexture[index] = float4(t.Colour, 1);
         
         RWTexture2D<uint2> DepthNormalTexture = ResourceDescriptorHeap[Settings.DepthNormalDataTextureIndex];
         DepthNormalData depthNormal;

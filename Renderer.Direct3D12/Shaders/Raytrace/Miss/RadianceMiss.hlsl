@@ -12,7 +12,7 @@ struct StarfieldParameters
     uint Seed;
     float AmbientLight;
     uint CategoryIndex;
-    uint DataIndex;
+    uint AlbedoTextureIndex;
     uint OutputTextureIndex;
     uint DepthNormalDataTextureIndex;
 };
@@ -118,10 +118,8 @@ void RadianceMiss(inout RadiancePayload payload)
         
         float4 starColour = float4(brightness * colour(distribution), 1);
         
-        RWStructuredBuffer<RaytracingOutputData> dataBuffer = ResourceDescriptorHeap[Parameters.DataIndex];
-        RaytracingOutputData data;
-        data.Albedo = asColour(starColour);
-        dataBuffer[raytracingIndex()] = data;
+        RWTexture2D<float4> albedoTexture = ResourceDescriptorHeap[Parameters.AlbedoTextureIndex];
+        albedoTexture[DispatchRaysIndex().xy] = starColour;
         
         RWTexture2D<uint2> DepthNormalTexture = ResourceDescriptorHeap[Parameters.DepthNormalDataTextureIndex];
         DepthNormalData depthNormal;

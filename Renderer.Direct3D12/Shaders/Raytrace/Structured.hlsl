@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Ray.hlsl"
-#include "Colour.hlsl"
 
 struct RasterLine
 {
@@ -48,12 +47,6 @@ struct LightSource
     float Size;
 };
 
-// Primary-hit albedo. Nothing reads it yet: it is kept as the albedo guide for DLSS Ray Reconstruction.
-struct RaytracingOutputData
-{
-    Colour Albedo;
-};
-
 void fakeUse(inout RadiancePayload payload, RasterLine l)
 {
     payload.IncomingDepthOutgoingLight += l.A;
@@ -62,11 +55,6 @@ void fakeUse(inout RadiancePayload payload, RasterLine l)
 void fakeUse(inout RadiancePayload payload, RasterTriangle l)
 {
     payload.IncomingDepthOutgoingLight += l.A;
-}
-
-void fakeUse(inout RadiancePayload payload, RaytracingOutputData l)
-{
-    payload.IncomingDepthOutgoingLight += l.Albedo.value;
 }
 
 void fakeUse(inout RadiancePayload payload, LightSource l)
@@ -87,14 +75,4 @@ void fakeUse(inout RadiancePayload payload, Vertex cat)
 void fakeUse(inout RadiancePayload payload, Triangle m)
 {
     payload.IncomingDepthOutgoingLight += m.Normal;
-}
-
-int index(int2 location, int width)
-{
-    return (location.y * width) + location.x;
-}
-
-int raytracingIndex()
-{
-    return index(DispatchRaysIndex().xy, DispatchRaysDimensions().x);
 }
