@@ -1,4 +1,6 @@
-﻿namespace Renderer.FrameGraph.Definitions.Operations
+﻿using Simulation;
+
+namespace Renderer.FrameGraph.Definitions.Operations
 {
     public class RaytraceOperation : IGraphOperation
     {
@@ -7,6 +9,9 @@
         public required IGraphResource OutputColour { get; init; }
         public required IGraphResource OutputDepthNormal { get; init; }
         public required IGraphResource OutputAlbedo { get; init; }
+
+        public required Volume Volume { get; init; }
+        public required Camera Camera { get; init; }
 
         public IEnumerable<ResourceAccess> ReadResources => [new ResourceAccess { Resource = TLAS, Type = ResourceAccessType.RaytracingAccelerationStructure }];
         public IEnumerable<ResourceAccess> WriteResources => [

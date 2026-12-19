@@ -52,6 +52,8 @@ namespace Renderer.FrameGraph
                 OutputAlbedo = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R8G8B8A8_UNorm }, Key = albedoKey },
                 OutputColour = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.BackBufferFormat }, Key = raytraceColourKey },
                 OutputDepthNormal = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R32G32_Uint }, Key = depthNormalKey },
+                Volume = pass.Volume,
+                Camera = pass.Camera,
             };
 
             var copy = new CopyOperation { Source = raytrace.OutputColour, Destination = target };
@@ -63,7 +65,8 @@ namespace Renderer.FrameGraph
         {
             return new RasterOperation
             {
-                RenderTarget = target
+                RenderTarget = target,
+                Drawer = pass.Drawer,
             };
         }
     }
