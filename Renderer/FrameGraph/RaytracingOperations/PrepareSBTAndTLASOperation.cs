@@ -1,6 +1,6 @@
-﻿namespace Renderer.Direct3D12.FrameGraph.RaytracingOperations
+﻿namespace Renderer.FrameGraph.RaytracingOperations
 {
-    internal class PrepareSBTAndTLASOperation : IGraphOperation
+    public class PrepareSBTAndTLASOperation : IGraphOperation
     {
         public required GraphResource InstanceData { get; init; }
 
