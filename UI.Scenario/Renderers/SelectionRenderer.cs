@@ -8,7 +8,7 @@ namespace UI.Renderers
     {
         private readonly UnitHighlightRenderer highlightRenderer = new UnitHighlightRenderer();
 
-        public RGBA SelectionLineColour = new RGBA { B = 1, G = 1, R = 1, A = 1 };
+        public RGBA SelectionLineColour = new RGBA { B = 1, G = 1, R = 1, A = 0.5f };
 
         public void RenderSelection(Camera camera, HashSet<Unit> selection, IDraw draw)
         {
