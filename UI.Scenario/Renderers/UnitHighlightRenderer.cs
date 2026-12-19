@@ -17,37 +17,13 @@ namespace UI.Renderers
 
             var thickness = Math.Max((width + height) / 30, 1);
 
-            //foreach (var vertex in unit.Blueprint.Mesh.Vertices)
-            //{
-            //    var start = Project.Screen(Vector3.Transform(vertex.Position, unit.WorldMatrix), camera.ViewProjection, camera.ScreenSize);
-            //    var end = Project.Screen(Vector3.Transform(vertex.Position + vertex.Normal, unit.WorldMatrix), camera.ViewProjection, camera.ScreenSize);
-            //
-            //    draw.DrawLine(new ScreenLine { Start = start, End = end }, brush);
-            //}
+            draw.FillRect(new ScreenRectangle(aabb.Start, aabb.Start + new ScreenPosition(-thickness, -thickness)), brush);
+            draw.FillRect(new ScreenRectangle(aabb.Start, aabb.Start + new ScreenPosition(width, -thickness)), brush);
+            draw.FillRect(new ScreenRectangle(aabb.Start, aabb.Start + new ScreenPosition(-thickness, height)), brush);
 
-            draw.FillGeometry(
-                new ScreenPosition[]
-                {
-                        aabb.Start,
-                        aabb.Start + new ScreenPosition(width, 0),
-                        aabb.Start + new ScreenPosition(width, -thickness),
-                        aabb.Start + new ScreenPosition(-thickness, -thickness),
-                        aabb.Start + new ScreenPosition(-thickness, height),
-                        aabb.Start + new ScreenPosition(0, height)
-                },
-                brush);
-
-            draw.FillGeometry(
-                new ScreenPosition[]
-                {
-                        aabb.End,
-                        aabb.End - new ScreenPosition(width, 0),
-                        aabb.End - new ScreenPosition(width, -thickness),
-                        aabb.End - new ScreenPosition(-thickness, -thickness),
-                        aabb.End - new ScreenPosition(-thickness, height),
-                        aabb.End - new ScreenPosition(0, height)
-                },
-                brush);
+            draw.FillRect(new ScreenRectangle(aabb.End, aabb.End + new ScreenPosition(thickness, thickness)), brush);
+            draw.FillRect(new ScreenRectangle(aabb.End, aabb.End + new ScreenPosition(-width, thickness)), brush);
+            draw.FillRect(new ScreenRectangle(aabb.End, aabb.End + new ScreenPosition(thickness, -height)), brush);
         }
     }
 }

@@ -168,35 +168,33 @@ namespace Application
             TimeSpan? previousFrame = null;
             var frameDelta = new List<TimeSpan>();
 
-            using (var uiRenderer = new ScenarioRenderer())
+            var uiRenderer = new ScenarioRenderer();
+            while (!token.IsCancellationRequested)
             {
-                while (!token.IsCancellationRequested)
+                if (listener.Resize.TryConsume(out var resize))
                 {
-                    if (listener.Resize.TryConsume(out var resize))
-                    {
-                        ui.ScreenSize = resize.Value;
-                    }
-
-                    controlScheme.Apply();
-
-                    var renderTask = renderer.Render(ui.ScreenSize, new VolumeRenderTask { Camera = ui.CurrentCamera, Volume = ui.CurrentVolume }, draw => uiRenderer.Render(ui, draw));
-                    await sim.Update(simWatch.MarkTime());
-                    await renderTask;
-
-                    if (previousFrame == null)
-                    {
-                        previousFrame = renderWatch.Elapsed;
-                        frameDelta.Add(previousFrame.Value);
-                    }
-                    else
-                    {
-                        var currentFrame = renderWatch.Elapsed;
-                        frameDelta.Add(currentFrame - previousFrame.Value);
-                        previousFrame = currentFrame;
-                    }
-
-                    frameCount = frameCount + 1;
+                    ui.ScreenSize = resize.Value;
                 }
+
+                controlScheme.Apply();
+
+                var renderTask = renderer.Render(ui.ScreenSize, new VolumeRenderTask { Camera = ui.CurrentCamera, Volume = ui.CurrentVolume }, draw => uiRenderer.Render(ui, draw));
+                await sim.Update(simWatch.MarkTime());
+                await renderTask;
+
+                if (previousFrame == null)
+                {
+                    previousFrame = renderWatch.Elapsed;
+                    frameDelta.Add(previousFrame.Value);
+                }
+                else
+                {
+                    var currentFrame = renderWatch.Elapsed;
+                    frameDelta.Add(currentFrame - previousFrame.Value);
+                    previousFrame = currentFrame;
+                }
+
+                frameCount = frameCount + 1;
             }
 
             Debug.Write($"FPS: {frameCount / renderWatch.Elapsed.TotalSeconds}\n");

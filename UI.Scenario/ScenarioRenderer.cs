@@ -3,7 +3,7 @@ using UI.Renderers;
 
 namespace UI
 {
-    public class ScenarioRenderer : IDisposable
+    public class ScenarioRenderer
     {
         public HighlightRenderer HighlightRenderer { get; } = new HighlightRenderer();
         public HoverRenderer HoverRenderer { get; } = new HoverRenderer();
@@ -18,15 +18,6 @@ namespace UI
             OrderRenderer.Render(scenario.CurrentCamera, scenario.CurrentVolume, draw);
             if (scenario.SelectionBox != null) SelectionBoxRenderer.RenderSelectionBox(scenario.SelectionBox.Value, draw);
             SelectionRenderer.RenderSelection(scenario.CurrentCamera, scenario.Selection, draw);
-        }
-
-        public void Dispose()
-        {
-            HighlightRenderer.Dispose();
-            HoverRenderer.Dispose();
-            OrderRenderer.Dispose();
-            SelectionBoxRenderer.Dispose();
-            SelectionRenderer.Dispose();
         }
     }
 }
