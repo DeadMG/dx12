@@ -27,7 +27,7 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Data.Mesh", "Data.Mesh\Data
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Streamline", "Streamline\Streamline.csproj", "{102C880F-D408-43DD-BE62-C5B354500FAA}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Renderer", "Renderer\Renderer.csproj", "{9D8747AB-3081-4E31-8DBC-AD620BB2A94C}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Renderer.FrameGraph", "Renderer.FrameGraph\Renderer.FrameGraph.csproj", "{9D8747AB-3081-4E31-8DBC-AD620BB2A94C}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
