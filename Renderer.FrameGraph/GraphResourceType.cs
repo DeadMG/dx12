@@ -1,19 +1,19 @@
 ﻿using System.Numerics;
 using System.Runtime.InteropServices;
 
-namespace Renderer.Direct3D12.FrameGraph
+namespace Renderer.FrameGraph
 {
-    internal interface IGraphResourceType
+    public interface IGraphResourceType
     {
     }
 
-    internal class ASGraphResourceType : IGraphResourceType
+    public class ASGraphResourceType : IGraphResourceType
     {
         public required uint Size { get; init; }
         public uint Alignment => 256;
     }
 
-    internal class BufferGraphResourceType : IGraphResourceType
+    public class BufferGraphResourceType : IGraphResourceType
     {
         public required uint Stride { get; init; }
         public required uint Alignment { get; init; }
@@ -30,7 +30,7 @@ namespace Renderer.Direct3D12.FrameGraph
         }
     }
 
-    internal class UAVGraphResourceType : IGraphResourceType
+    public class UAVGraphResourceType : IGraphResourceType
     {
         public required Vortice.DXGI.Format Format { get; init; }
         public required uint Width { get; init; }

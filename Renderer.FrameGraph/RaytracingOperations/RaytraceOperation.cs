@@ -1,6 +1,6 @@
-﻿namespace Renderer.Direct3D12.FrameGraph.RaytracingOperations
+﻿namespace Renderer.FrameGraph.RaytracingOperations
 {
-    internal class RaytraceOperation : IGraphOperation
+    public class RaytraceOperation : IGraphOperation
     {
         public required GraphResource TLAS { get; init; }
         public required GraphResource SBT { get; init; }

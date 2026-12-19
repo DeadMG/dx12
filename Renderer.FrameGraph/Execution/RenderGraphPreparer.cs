@@ -1,6 +1,6 @@
-﻿namespace Renderer.Direct3D12.FrameGraph.Execution
+﻿namespace Renderer.FrameGraph.Execution
 {
-    internal class RenderGraphPreparer
+    public class RenderGraphPreparer
     {
         public PreparedRenderGraph Prepare(RenderGraph graph)
         {

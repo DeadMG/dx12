@@ -1,6 +1,6 @@
-﻿namespace Renderer.Direct3D12.FrameGraph
+﻿namespace Renderer.FrameGraph
 {
-    internal class RenderGraph
+    public class RenderGraph
     {
         public List<IGraphOperation> Operations { get; } = new List<IGraphOperation>();
     }

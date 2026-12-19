@@ -1,8 +1,8 @@
 ﻿using Data.Mesh;
 using Data.Space;
 using Platform.Contracts;
-using Renderer.Direct3D12.FrameGraph;
-using Renderer.Direct3D12.FrameGraph.RaytracingOperations;
+using Renderer.FrameGraph;
+using Renderer.FrameGraph.RaytracingOperations;
 using Renderer.Direct3D12.UIDraw;
 using SharpGen.Runtime;
 using System.Runtime.InteropServices;

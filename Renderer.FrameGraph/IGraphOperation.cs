@@ -1,6 +1,6 @@
-﻿namespace Renderer.Direct3D12.FrameGraph
+﻿namespace Renderer.FrameGraph
 {
-    internal interface IGraphOperation
+    public interface IGraphOperation
     {
         IEnumerable<IGraphResource> InputResources { get; }
         IEnumerable<IGraphResource> OutputResources { get; }
