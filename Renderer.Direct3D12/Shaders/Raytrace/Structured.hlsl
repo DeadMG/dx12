@@ -48,9 +48,9 @@ struct LightSource
     float Size;
 };
 
+// Primary-hit albedo. Nothing reads it yet: it is kept as the albedo guide for DLSS Ray Reconstruction.
 struct RaytracingOutputData
 {
-    Colour Emission;
     Colour Albedo;
 };
 
@@ -66,7 +66,7 @@ void fakeUse(inout RadiancePayload payload, RasterTriangle l)
 
 void fakeUse(inout RadiancePayload payload, RaytracingOutputData l)
 {
-    payload.IncomingDepthOutgoingLight += l.Emission.value;
+    payload.IncomingDepthOutgoingLight += l.Albedo.value;
 }
 
 void fakeUse(inout RadiancePayload payload, LightSource l)

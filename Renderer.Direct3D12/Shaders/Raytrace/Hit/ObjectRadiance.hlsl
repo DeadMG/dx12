@@ -16,7 +16,7 @@ struct ObjectRadianceParameters
     uint LightsIndex;
     uint TLASIndex;
     uint DataIndex;
-    uint IlluminanceTextureIndex;
+    uint OutputTextureIndex;
     uint DepthNormalDataTextureIndex;
 };
 
@@ -119,7 +119,6 @@ void ObjectRadiance(inout RadiancePayload payload, TriangleAttributes attrib)
         RWStructuredBuffer<RaytracingOutputData> dataBuffer = ResourceDescriptorHeap[Settings.DataIndex];
         RaytracingOutputData data;
         data.Albedo = asColour(float4(t.Colour, 1));
-        data.Emission = asColour(float4(t.EmissionStrength * t.EmissionColour, 1));
         dataBuffer[raytracingIndex()] = data;
         
         RWTexture2D<uint2> DepthNormalTexture = ResourceDescriptorHeap[Settings.DepthNormalDataTextureIndex];
@@ -129,8 +128,8 @@ void ObjectRadiance(inout RadiancePayload payload, TriangleAttributes attrib)
         DepthNormalTexture[index] = packDepthNormal(depthNormal);
         
         float3 incomingLight = monteCarlo(ResourceDescriptorHeap[Settings.TLASIndex], ResourceDescriptorHeap[Settings.LightsIndex], depth, normal, startPosition, seed);
-        RWTexture2D<float4> illuminanceTexture = ResourceDescriptorHeap[Settings.IlluminanceTextureIndex];
-        illuminanceTexture[index] = float4(incomingLight, 1);
+        RWTexture2D<float4> outputTexture = ResourceDescriptorHeap[Settings.OutputTextureIndex];
+        outputTexture[index] = float4(t.EmissionStrength * t.EmissionColour + incomingLight * t.Colour, 1);
     }
     else
     {

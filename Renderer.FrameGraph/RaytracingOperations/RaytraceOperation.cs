@@ -6,11 +6,11 @@
         public required GraphResource SBT { get; init; }
         public required GraphResource LightData { get; init; }
 
-        public required GraphResource OutputIlluminance { get; init; }
+        public required GraphResource OutputColour { get; init; }
         public required GraphResource OutputDepthNormal { get; init; }
-        public required GraphResource OutputAlbedoEmission { get; init; }
+        public required GraphResource OutputAlbedo { get; init; }
 
         public IEnumerable<IGraphResource> InputResources => [LightData, TLAS, SBT];
-        public IEnumerable<IGraphResource> OutputResources => [OutputIlluminance, OutputDepthNormal, OutputAlbedoEmission];
+        public IEnumerable<IGraphResource> OutputResources => [OutputColour, OutputDepthNormal, OutputAlbedo];
     }
 }

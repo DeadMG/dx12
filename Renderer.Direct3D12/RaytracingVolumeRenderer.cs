@@ -19,7 +19,6 @@ namespace Renderer.Direct3D12
         private readonly Shaders.Raytrace.Hit.SphereIntersection sphereIntersection;
         private readonly Shaders.Raytrace.Hit.SphereRadiance sphereRadiance;
         private readonly Shaders.Raytrace.RayGen.Camera cameraShader;
-        private readonly Shaders.Raytrace.Filtering.Filter.Compute filterShader;
         private readonly Shaders.Raytrace.Miss.RadianceMiss radianceMiss;
 
         private readonly Shaders.ObjectStep objectStep;
@@ -34,7 +33,6 @@ namespace Renderer.Direct3D12
             sphereRadiance = disposeTracker.Track(new Shaders.Raytrace.Hit.SphereRadiance(permanentResources.Device));
             cameraShader = disposeTracker.Track(new Shaders.Raytrace.RayGen.Camera(permanentResources.Device));
             radianceMiss = disposeTracker.Track(new Shaders.Raytrace.Miss.RadianceMiss(permanentResources.Device));
-            filterShader = disposeTracker.Track(new Shaders.Raytrace.Filtering.Filter.Compute(permanentResources.Device));
 
             objectStep = disposeTracker.Track(new Shaders.ObjectStep(maxRays, objectRadiance, sphereRadiance, sphereIntersection));
 
@@ -70,10 +68,10 @@ namespace Renderer.Direct3D12
             var shaderTable = new ShaderBindingTable(stateObjectProperties);
             var commandList = resources.Permanent.CommandList;
 
-            using (var dataLease = frameData.ResourcePool.LeaseResource(frameData.FrameDataKey, $"Frame {frameCount} data buffer"))
+            using (var dataLease = frameData.ResourcePool.LeaseResource(frameData.FrameDataKey, $"Frame {frameCount} albedo buffer"))
             using (var depthNormalLease = frameData.ResourcePool.LeaseResource(frameData.DepthNormalTextureKey, $"Frame {frameCount} depth/normal buffer"))
+            using (var outputTextureLease = frameData.ResourcePool.LeaseResource(frameData.FrameTextureKey, $"Frame {frameCount} raytrace output texture"))
             {
-                var outputTextureLease = frameData.ResourcePool.LeaseResource(frameData.FrameTextureKey, $"Frame {frameCount} raytrace output texture");
                 var tlasReservation = resources.HeapAccumulator.ReserveRaytracingStructure();
                 
                 AddRayGen(shaderTable, camera, tlasReservation.Offset);
@@ -92,88 +90,40 @@ namespace Renderer.Direct3D12
                 dispatchDesc.Height = camera.ScreenSize.Height;
                 commandList.DispatchRays(dispatchDesc);
                 
-                Composite(camera, resources, frameData, outputTextureLease, dataLease, renderTarget);
-
-                outputTextureLease.Dispose();
+                CopyToRenderTarget(commandList, outputTextureLease, renderTarget);
             }
 
             frameCount++;
         }
 
-        private void Composite(Camera camera, FrameResources frameResources, ScreenSizeRaytraceResources resources, ResourcePool.ResourceLifetime<IlluminanceTextureKey> input, ResourcePool.ResourceLifetime<GBufferKey> inputData, Vortice.Direct3D12.ID3D12Resource renderTarget)
+        private static void CopyToRenderTarget(Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList, ResourcePool.ResourceLifetime<OutputTextureKey> output, Vortice.Direct3D12.ID3D12Resource renderTarget)
         {
-            var commandList = frameResources.Permanent.CommandList;
-            var heapAccumulator = frameResources.HeapAccumulator;
-
-            commandList.Barrier(new Vortice.Direct3D12.BarrierGroup([new Vortice.Direct3D12.TextureBarrier {
-                Resource = input.Resource,
-                SyncBefore = Vortice.Direct3D12.BarrierSync.Raytracing,
-                SyncAfter = Vortice.Direct3D12.BarrierSync.ComputeShading,
-                AccessBefore = Vortice.Direct3D12.BarrierAccess.UnorderedAccess,
-                AccessAfter = Vortice.Direct3D12.BarrierAccess.UnorderedAccess,
-                LayoutBefore = Vortice.Direct3D12.BarrierLayout.UnorderedAccess,
-                LayoutAfter = Vortice.Direct3D12.BarrierLayout.UnorderedAccess,
-            }]));
-            commandList.Barrier(new Vortice.Direct3D12.BarrierGroup([new Vortice.Direct3D12.BufferBarrier {
-                Resource = inputData.Resource,
-                Offset = 0,
-                Size = inputData.Resource.Description.Width,
-                SyncBefore = Vortice.Direct3D12.BarrierSync.Raytracing,
-                SyncAfter = Vortice.Direct3D12.BarrierSync.ComputeShading,
-                AccessBefore = Vortice.Direct3D12.BarrierAccess.UnorderedAccess,
-                AccessAfter = Vortice.Direct3D12.BarrierAccess.UnorderedAccess,
-            }]));
-
-            using (var outputTextureLease = resources.ResourcePool.LeaseResource(resources.FrameTextureKey, $"{frameCount} output texture"))
-            {
-                commandList.Barrier(new Vortice.Direct3D12.BarrierGroup([new Vortice.Direct3D12.TextureBarrier {
-                    Resource = outputTextureLease.Resource,
-                    SyncBefore = Vortice.Direct3D12.BarrierSync.ComputeShading,
-                    SyncAfter = Vortice.Direct3D12.BarrierSync.ComputeShading,
+            commandList.Barrier(new Vortice.Direct3D12.BarrierGroup([
+                new Vortice.Direct3D12.TextureBarrier {
+                    Resource = output.Resource,
+                    SyncBefore = Vortice.Direct3D12.BarrierSync.Raytracing,
+                    SyncAfter = Vortice.Direct3D12.BarrierSync.Copy,
                     AccessBefore = Vortice.Direct3D12.BarrierAccess.UnorderedAccess,
-                    AccessAfter = Vortice.Direct3D12.BarrierAccess.UnorderedAccess,
+                    AccessAfter = Vortice.Direct3D12.BarrierAccess.CopySource,
                     LayoutBefore = Vortice.Direct3D12.BarrierLayout.UnorderedAccess,
+                    LayoutAfter = Vortice.Direct3D12.BarrierLayout.CopySource,
+                }
+            ]));
+
+            commandList.CopyResource(renderTarget, output.Resource);
+
+            // The pool hands the texture out again in the layout it was created with.
+            commandList.Barrier(new Vortice.Direct3D12.BarrierGroup([
+                new Vortice.Direct3D12.TextureBarrier {
+                    Resource = output.Resource,
+                    SyncBefore = Vortice.Direct3D12.BarrierSync.Copy,
+                    SyncAfter = Vortice.Direct3D12.BarrierSync.Raytracing,
+                    AccessBefore = Vortice.Direct3D12.BarrierAccess.CopySource,
+                    AccessAfter = Vortice.Direct3D12.BarrierAccess.UnorderedAccess,
+                    LayoutBefore = Vortice.Direct3D12.BarrierLayout.CopySource,
                     LayoutAfter = Vortice.Direct3D12.BarrierLayout.UnorderedAccess,
-                }]));
-
-                commandList.SetPipelineState(filterShader.PipelineState);
-                commandList.SetComputeRootSignature(filterShader.RootSignature);
-                commandList.SetComputeRoot32BitConstants(0, [new Shaders.Data.FilterParameters
-                {
-                    ImageHeight = (uint)camera.ScreenSize.Height,
-                    ImageWidth = (uint)camera.ScreenSize.Width,
-                    OutputTextureIndex = heapAccumulator.AddUAV(outputTextureLease.Resource, outputTextureLease.Key.UAV),
-                    InputDataIndex = heapAccumulator.AddUAV(inputData.Resource, inputData.Key.UAV),
-                    InputTextureIndex = heapAccumulator.AddUAV(input.Resource, input.Key.UAV),
-                }]);
-                commandList.Dispatch((uint)Math.Ceiling(camera.ScreenSize.Width / (float)32), (uint)Math.Ceiling(camera.ScreenSize.Height / (float)32), 1);
-
-                commandList.Barrier(new Vortice.Direct3D12.BarrierGroup([
-                    new Vortice.Direct3D12.TextureBarrier {
-                        Resource = outputTextureLease.Resource,
-                        SyncBefore = Vortice.Direct3D12.BarrierSync.ComputeShading,
-                        SyncAfter = Vortice.Direct3D12.BarrierSync.Copy,
-                        AccessBefore = Vortice.Direct3D12.BarrierAccess.UnorderedAccess,
-                        AccessAfter = Vortice.Direct3D12.BarrierAccess.CopySource,
-                        LayoutBefore = Vortice.Direct3D12.BarrierLayout.UnorderedAccess,
-                        LayoutAfter = Vortice.Direct3D12.BarrierLayout.CopySource,
-                    }
-                ]));
-
-                commandList.CopyResource(renderTarget, outputTextureLease.Resource);
-
-                commandList.Barrier(new Vortice.Direct3D12.BarrierGroup([
-                    new Vortice.Direct3D12.TextureBarrier {
-                        Resource = outputTextureLease.Resource,
-                        SyncBefore = Vortice.Direct3D12.BarrierSync.Copy,
-                        SyncAfter = Vortice.Direct3D12.BarrierSync.ComputeShading,
-                        AccessBefore = Vortice.Direct3D12.BarrierAccess.CopySource,
-                        AccessAfter = Vortice.Direct3D12.BarrierAccess.UnorderedAccess,
-                        LayoutBefore = Vortice.Direct3D12.BarrierLayout.CopySource,
-                        LayoutAfter = Vortice.Direct3D12.BarrierLayout.UnorderedAccess,
-                    }
-                ]));
-            }
+                }
+            ]));
         }
 
         private void AddRayGen(ShaderBindingTable shaderTable, Camera camera, uint tlas)
@@ -190,14 +140,14 @@ namespace Renderer.Direct3D12
             }.GetBytes());
         }
 
-        private void AddMissShader(Volume volume, ShaderBindingTable shaderTable, ResourcePool.ResourceLifetime<IlluminanceTextureKey> illuminanceTexture, ResourcePool.ResourceLifetime<DepthNormalDataTextureKey> depthNormal, ResourcePool.ResourceLifetime<GBufferKey> data, FrameResources resources)
+        private void AddMissShader(Volume volume, ShaderBindingTable shaderTable, ResourcePool.ResourceLifetime<OutputTextureKey> outputTexture, ResourcePool.ResourceLifetime<DepthNormalDataTextureKey> depthNormal, ResourcePool.ResourceLifetime<GBufferKey> data, FrameResources resources)
         {
             var mapData = resources.Permanent.MapResourceCache.Get(volume.Map, resources);
 
             var parameters = new Shaders.Data.StarfieldParameters
             {
                 DataIndex = resources.HeapAccumulator.AddUAV(data.Resource, data.Key.UAV),
-                IlluminanceTextureIndex = resources.HeapAccumulator.AddUAV(illuminanceTexture.Resource, illuminanceTexture.Key.UAV),
+                OutputTextureIndex = resources.HeapAccumulator.AddUAV(outputTexture.Resource, outputTexture.Key.UAV),
                 NoiseScale = volume.Map.StarfieldNoiseScale,
                 NoiseCutoff = volume.Map.StarfieldNoiseCutoff,
                 TemperatureScale = volume.Map.StarfieldTemperatureScale,

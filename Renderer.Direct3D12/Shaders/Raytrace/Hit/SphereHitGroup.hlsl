@@ -6,6 +6,6 @@ struct SphereHitGroupParameters
     float3 EmissionColour;
     float EmissionStrength;
     uint DataIndex;
-    uint IlluminanceTextureIndex;
+    uint OutputTextureIndex;
     uint DepthNormalDataTextureIndex;
 };
