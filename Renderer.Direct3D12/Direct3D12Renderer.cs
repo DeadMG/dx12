@@ -27,8 +27,8 @@ namespace Renderer.Direct3D12
         {
             if (options.PIX)
             {
-                LoadLibraryW("C:\\Program Files\\Microsoft PIX\\2408.09\\WinPixGpuCapturer.dll");
-                LoadLibraryW("C:\\Program Files\\Microsoft PIX\\2408.09\\WinPixTimingCapturer.dll");
+                LoadLibraryW("C:\\Program Files\\Microsoft PIX\\2612.15\\WinPixGpuCapturer.dll");
+                LoadLibraryW("C:\\Program Files\\Microsoft PIX\\2612.15\\WinPixTimingCapturer.dll");
             }
             
             if (options.DXGIBreak)
