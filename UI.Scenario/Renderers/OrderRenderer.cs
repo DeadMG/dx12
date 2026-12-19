@@ -5,17 +5,15 @@ using System.Numerics;
 
 namespace UI.Renderers
 {
-    public class OrderRenderer : IDisposable
+    public class OrderRenderer
     {
-        private IBrush? brush;
-
         public RGBA MoveOrderColour { get; set; } = new RGBA { B = 0.8f, G = 0.7f, R = 0, A = 0.5f };
 
         public void Render(Camera camera, Volume volume, IDraw draw)
         {
             var orderData = new Dictionary<IOrder, OrderData>();
 
-            brush = draw.GetOrCreateSolidBrush(brush, MoveOrderColour);
+            var brush = draw.GetSolidBrush(MoveOrderColour);
 
             foreach (var unit in volume.Units)
             {
@@ -52,7 +50,7 @@ namespace UI.Renderers
 
                         var distance = (camera.Position - averageOrigin).Length();
 
-                        draw.DrawLine(new ScreenLine(screenStart, screenEnd), brush, 600 / distance);
+                        draw.DrawLine(new ScreenLine(screenStart, screenEnd), brush, (int)Math.Floor(600 / distance));
                     }
                 }
 
@@ -65,15 +63,10 @@ namespace UI.Renderers
 
                         var distance = (camera.Position - orderOrigin.Destination).Length();
 
-                        draw.DrawLine(new ScreenLine(screenStart, screenEnd), brush, 600 / distance);
+                        draw.DrawLine(new ScreenLine(screenStart, screenEnd), brush, (int)Math.Floor(600 / distance));
                     }
                 }
             }
-        }
-
-        public void Dispose()
-        {
-            brush?.Dispose();
         }
 
         private class OrderData

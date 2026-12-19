@@ -4,11 +4,9 @@ using Platform.Contracts;
 
 namespace UI.Renderers
 {
-    public class SelectionRenderer : IDisposable
+    public class SelectionRenderer
     {
         private readonly UnitHighlightRenderer highlightRenderer = new UnitHighlightRenderer();
-
-        private IBrush? brush;
 
         public RGBA SelectionLineColour = new RGBA { B = 1, G = 1, R = 1, A = 1 };
 
@@ -16,17 +14,12 @@ namespace UI.Renderers
         {
             if (selection.Count == 0) return;
 
-            brush = draw.GetOrCreateSolidBrush(brush, SelectionLineColour);
+            var brush = draw.GetSolidBrush(SelectionLineColour);
 
             foreach (var unit in selection)
             {
                 highlightRenderer.Render(unit, camera, brush, draw);
             }
-        }
-
-        public void Dispose()
-        {
-            brush?.Dispose();
         }
     }
 }

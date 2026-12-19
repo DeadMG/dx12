@@ -3,6 +3,14 @@
 #include "Ray.hlsl"
 #include "Colour.hlsl"
 
+struct RasterTriangle
+{
+    float2 A;
+    float2 B;
+    float2 C;
+    float4 Colour;
+};
+
 struct StarCategory
 {
     float3 Colour;
@@ -38,6 +46,11 @@ struct RaytracingOutputData
     Colour Emission;
     Colour Albedo;
 };
+
+void fakeUse(inout RadiancePayload payload, RasterTriangle l)
+{
+    payload.IncomingDepthOutgoingLight += l.A;
+}
 
 void fakeUse(inout RadiancePayload payload, RaytracingOutputData l)
 {

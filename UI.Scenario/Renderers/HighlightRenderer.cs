@@ -4,10 +4,9 @@ using Simulation;
 
 namespace UI.Renderers
 {
-    public class HighlightRenderer : IDisposable
+    public class HighlightRenderer
     {
         private readonly UnitHighlightRenderer highlightRenderer = new UnitHighlightRenderer();
-        private IBrush? brush;
 
         public RGBA HighlightLineColour = new RGBA { B = 1, G = 1, R = 1, A = 1 };
 
@@ -15,17 +14,12 @@ namespace UI.Renderers
         {
             if (highlight.Count == 0) return;
 
-            brush = draw.GetOrCreateSolidBrush(brush, HighlightLineColour);
+            var brush = draw.GetSolidBrush(HighlightLineColour);
 
             foreach (var unit in highlight)
             {
                 highlightRenderer.Render(unit, camera, brush, draw);
             }
-        }
-
-        public void Dispose()
-        {
-            brush?.Dispose();
         }
     }
 }
