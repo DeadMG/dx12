@@ -1,8 +1,9 @@
-﻿namespace Renderer.FrameGraph
+﻿namespace Renderer.FrameGraph.Definitions
 {
     public interface IGraphResource
     {
         public IGraphResourceType Type { get; }
+        public GraphResourceKey Key { get; }
     }
 
     public class HistoryGraphResource : IGraphResource
@@ -11,11 +12,12 @@
         public required int Frames { get; init; }
 
         public IGraphResourceType Type => Of.Type;
+        public GraphResourceKey Key => Of.Key;
     }
 
     public class GraphResource : IGraphResource
     {
         public required IGraphResourceType Type { get; init; }
-        public required IResourceUsage Usage { get; init; }
+        public required GraphResourceKey Key { get; init; }
     }
 }

@@ -1,7 +1,7 @@
 ﻿using System.Numerics;
 using System.Runtime.InteropServices;
 
-namespace Renderer.FrameGraph
+namespace Renderer.FrameGraph.Definitions
 {
     public interface IGraphResourceType
     {
@@ -9,8 +9,6 @@ namespace Renderer.FrameGraph
 
     public class ASGraphResourceType : IGraphResourceType
     {
-        public required uint Size { get; init; }
-        public uint Alignment => 256;
     }
 
     public class BufferGraphResourceType : IGraphResourceType
@@ -32,8 +30,26 @@ namespace Renderer.FrameGraph
 
     public class UAVGraphResourceType : IGraphResourceType
     {
-        public required Vortice.DXGI.Format Format { get; init; }
+        public required TextureFormat Format { get; init; }
         public required uint Width { get; init; }
         public required uint Height { get; init; }
+    }
+
+    public class RenderTargetResourceType : IGraphResourceType
+    {
+        public required TextureFormat Format { get; init; }
+        public required uint Width { get; init; }
+        public required uint Height { get; init; }
+    }
+
+    public class BackBufferCompatibleResourceType : IGraphResourceType
+    {
+    }
+
+    public enum TextureFormat
+    {
+        A8B8G8R8_Uint,
+        A8B8G8R8_UNorm,
+        R32G32_Uint,
     }
 }

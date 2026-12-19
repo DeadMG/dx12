@@ -1,8 +1,6 @@
 ﻿using Data.Mesh;
 using Data.Space;
 using Platform.Contracts;
-using Renderer.FrameGraph;
-using Renderer.FrameGraph.RaytracingOperations;
 using Renderer.Direct3D12.UIDraw;
 using SharpGen.Runtime;
 using System.Runtime.InteropServices;
@@ -135,38 +133,13 @@ namespace Renderer.Direct3D12
             backBuffers = new BackBuffers(swapChain);
         }
 
-        public Task Render(ScreenSize size, VolumeRenderTask volumeRender, Action<IDraw> uiCallback)
+        public Task Render(ScreenSize size, FramePasses passes)
         {
             return Task.Run(async () =>
             {
                 try
                 {
                     Resize(size);
-
-                    var graph = new RenderGraph();
-                    var depthNormal = new GraphResource { Type = new UAVGraphResourceType { Format = Vortice.DXGI.Format.R32G32_UInt, Height = size.Height, Width = size.Width }, Usage = new GpuWriteUsage() };
-                    var colour = new GraphResource { Type = new UAVGraphResourceType { Format = Vortice.DXGI.Format.R8G8B8A8_UInt, Height = size.Height, Width = size.Width }, Usage = new GpuWriteUsage() };
-                    var albedo = new GraphResource { Type = new UAVGraphResourceType { Format = Vortice.DXGI.Format.R8G8B8A8_UNorm, Height = size.Height, Width = size.Width }, Usage = new GpuWriteUsage() };
-
-                    var sbtTlas = new PrepareSBTAndTLASOperation
-                    {
-                        InstanceData = new GraphResource { Usage = new CpuWriteUsage(), Type = BufferGraphResourceType.Of<Vortice.Direct3D12.RaytracingInstanceDescription>(1) },
-                        SBT = new GraphResource { Usage = new CpuWriteUsage(), Type = new BufferGraphResourceType { Elements = 1, Stride = 1, Alignment = 64 } },
-                        TLAS = new GraphResource { Usage = new GpuWriteUsage(), Type = new ASGraphResourceType { Size = 1 } },
-                        TLASScratch = new GraphResource { Usage = new GpuWriteUsage(), Type = new BufferGraphResourceType { Elements = 1, Stride = 1, Alignment = 64 } },
-                    };
-                    
-                    graph.Operations.Add(sbtTlas);
-
-                    graph.Operations.Add(new RaytraceOperation
-                    {
-                        OutputDepthNormal = depthNormal,
-                        OutputColour = colour,
-                        OutputAlbedo = albedo,
-                        LightData = new GraphResource { Usage = new CpuWriteUsage(), Type = BufferGraphResourceType.Of<Shaders.Data.LightSource>(1) },
-                        SBT = sbtTlas.SBT,
-                        TLAS = sbtTlas.TLAS,
-                    });
 
                     using (var frameLease = frameTracker.Get())
                     {
@@ -184,7 +157,7 @@ namespace Renderer.Direct3D12
                             LayoutAfter = Vortice.Direct3D12.BarrierLayout.CopyDestination,
                         }]));
 
-                        raytraceVolumeRenderer.Render(frameLease.Resources, currentBuffer, volumeRender.Volume, volumeRender.Camera);
+                        raytraceVolumeRenderer.Render(frameLease.Resources, currentBuffer, passes.Raytrace.Volume, passes.Raytrace.Camera);
 
                         commandList.Barrier(new Vortice.Direct3D12.BarrierGroup([new Vortice.Direct3D12.TextureBarrier
                         {
@@ -198,7 +171,7 @@ namespace Renderer.Direct3D12
                         }]));
 
                         var uiDraw = new DrawCollector(size);
-                        uiCallback(uiDraw);
+                        passes.DrawUI.Drawer.Render(uiDraw);
                         uIRenderer.Draw(frameLease.Resources, size, currentBuffer, uiDraw.Operations);
 
                         commandList.Barrier(new Vortice.Direct3D12.BarrierGroup([new Vortice.Direct3D12.TextureBarrier

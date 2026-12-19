@@ -168,7 +168,7 @@ namespace Application
             TimeSpan? previousFrame = null;
             var frameDelta = new List<TimeSpan>();
 
-            var uiRenderer = new ScenarioRenderer();
+            var uiRenderer = new ScenarioRenderer(ui);
             while (!token.IsCancellationRequested)
             {
                 if (listener.Resize.TryConsume(out var resize))
@@ -178,7 +178,12 @@ namespace Application
 
                 controlScheme.Apply();
 
-                var renderTask = renderer.Render(ui.ScreenSize, new VolumeRenderTask { Camera = ui.CurrentCamera, Volume = ui.CurrentVolume }, draw => uiRenderer.Render(ui, draw));
+                var renderTask = renderer.Render(ui.ScreenSize, new FramePasses
+                {
+                    Raytrace = new RaytracePass { Camera = ui.CurrentCamera, Volume = ui.CurrentVolume },
+                    DrawUI = new DrawUIPass { Drawer = uiRenderer }
+                });
+
                 await sim.Update(simWatch.MarkTime());
                 await renderTask;
 
