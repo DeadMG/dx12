@@ -7,10 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Vortice.DXGI" Version="3.6.0-beta" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\Data.Space\Data.Space.csproj" />
     <ProjectReference Include="..\Platform.Contracts\Platform.Contracts.csproj" />
   </ItemGroup>

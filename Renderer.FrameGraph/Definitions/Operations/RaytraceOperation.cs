@@ -7,10 +7,12 @@
         public required IGraphResource OutputColour { get; init; }
         public required IGraphResource OutputDepthNormal { get; init; }
         public required IGraphResource OutputAlbedo { get; init; }
-        public required IEnumerable<IGraphOperation> Dependencies { get; init; }
 
-        public IEnumerable<IGraphResource> ReadResources => [TLAS];
-        public IEnumerable<IGraphResource> WriteResources => [OutputColour, OutputDepthNormal, OutputAlbedo];
-        public bool SideEffects => false;
+        public IEnumerable<ResourceAccess> ReadResources => [new ResourceAccess { Resource = TLAS, Type = ResourceAccessType.RaytracingAccelerationStructure }];
+        public IEnumerable<ResourceAccess> WriteResources => [
+            new ResourceAccess { Resource = OutputColour, Type = ResourceAccessType.UnorderedAccessView },
+            new ResourceAccess { Resource = OutputDepthNormal, Type = ResourceAccessType.UnorderedAccessView },
+            new ResourceAccess { Resource = OutputAlbedo, Type = ResourceAccessType.UnorderedAccessView },
+        ];
     }
 }
