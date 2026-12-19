@@ -68,15 +68,15 @@ namespace Renderer.Direct3D12
             var shaderTable = new ShaderBindingTable(stateObjectProperties);
             var commandList = resources.Permanent.CommandList;
 
-            using (var dataLease = frameData.ResourcePool.LeaseResource(frameData.FrameDataKey, $"Frame {frameCount} albedo buffer"))
+            using (var albedoLease = frameData.ResourcePool.LeaseResource(frameData.AlbedoKey, $"Frame {frameCount} albedo texture"))
             using (var depthNormalLease = frameData.ResourcePool.LeaseResource(frameData.DepthNormalTextureKey, $"Frame {frameCount} depth/normal buffer"))
             using (var outputTextureLease = frameData.ResourcePool.LeaseResource(frameData.FrameTextureKey, $"Frame {frameCount} raytrace output texture"))
             {
                 var tlasReservation = resources.HeapAccumulator.ReserveRaytracingStructure();
                 
                 AddRayGen(shaderTable, camera, tlasReservation.Offset);
-                AddMissShader(volume, shaderTable, outputTextureLease, depthNormalLease, dataLease, resources);
-                var instanceDescriptions = objectStep.PrepareRaytracing(volume, tlasReservation.Offset, resources, shaderTable, outputTextureLease, depthNormalLease, dataLease).ToArray();
+                AddMissShader(volume, shaderTable, outputTextureLease, depthNormalLease, albedoLease, resources);
+                var instanceDescriptions = objectStep.PrepareRaytracing(volume, tlasReservation.Offset, resources, shaderTable, outputTextureLease, depthNormalLease, albedoLease).ToArray();
                 
                 tlasReservation.Commit(CreateTLAS(resources, instanceDescriptions));
                 
@@ -140,13 +140,13 @@ namespace Renderer.Direct3D12
             }.GetBytes());
         }
 
-        private void AddMissShader(Volume volume, ShaderBindingTable shaderTable, ResourcePool.ResourceLifetime<OutputTextureKey> outputTexture, ResourcePool.ResourceLifetime<DepthNormalDataTextureKey> depthNormal, ResourcePool.ResourceLifetime<GBufferKey> data, FrameResources resources)
+        private void AddMissShader(Volume volume, ShaderBindingTable shaderTable, ResourcePool.ResourceLifetime<OutputTextureKey> outputTexture, ResourcePool.ResourceLifetime<DepthNormalDataTextureKey> depthNormal, ResourcePool.ResourceLifetime<AlbedoTextureKey> albedo, FrameResources resources)
         {
             var mapData = resources.Permanent.MapResourceCache.Get(volume.Map, resources);
 
             var parameters = new Shaders.Data.StarfieldParameters
             {
-                DataIndex = resources.HeapAccumulator.AddUAV(data.Resource, data.Key.UAV),
+                AlbedoTextureIndex = resources.HeapAccumulator.AddUAV(albedo.Resource, albedo.Key.UAV),
                 OutputTextureIndex = resources.HeapAccumulator.AddUAV(outputTexture.Resource, outputTexture.Key.UAV),
                 NoiseScale = volume.Map.StarfieldNoiseScale,
                 NoiseCutoff = volume.Map.StarfieldNoiseCutoff,

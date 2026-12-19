@@ -1,5 +1,4 @@
 ﻿using Data.Space;
-using System.Runtime.InteropServices;
 using Util;
 
 namespace Renderer.Direct3D12
@@ -12,35 +11,27 @@ namespace Renderer.Direct3D12
         {
             ResourcePool = disposeTracker.Track(new ResourcePool(device));
 
-            var numElements = (uint)(screenSize.Width * screenSize.Height);
-
             // Primary-hit albedo, written by the hit/miss shaders.
             // Nothing reads it yet: it is kept as the albedo guide for DLSS Ray Reconstruction.
-            FrameDataKey = new GBufferKey
+            AlbedoKey = new AlbedoTextureKey
             {
                 HeapType = Vortice.Direct3D12.HeapType.Default,
-                InitialLayout = Vortice.Direct3D12.BarrierLayout.Undefined,
+                InitialLayout = Vortice.Direct3D12.BarrierLayout.UnorderedAccess,
                 Description = new Vortice.Direct3D12.ResourceDescription1
                 {
                     SampleDescription = new Vortice.DXGI.SampleDescription { Count = 1, Quality = 0 },
                     DepthOrArraySize = 1,
-                    Dimension = Vortice.Direct3D12.ResourceDimension.Buffer,
-                    Format = Vortice.DXGI.Format.Unknown,
+                    Dimension = Vortice.Direct3D12.ResourceDimension.Texture2D,
+                    Format = Vortice.DXGI.Format.R8G8B8A8_UNorm,
                     MipLevels = 1,
-                    Height = 1,
-                    Width = numElements * (ulong)Marshal.SizeOf<Shaders.Data.RaytracingOutputData>(),
-                    Layout = Vortice.Direct3D12.TextureLayout.RowMajor,
+                    Height = screenSize.Height,
+                    Width = screenSize.Width,
+                    Layout = Vortice.Direct3D12.TextureLayout.Unknown,
                     Flags = Vortice.Direct3D12.ResourceFlags.AllowUnorderedAccess
                 },
                 UAV = new Vortice.Direct3D12.UnorderedAccessViewDescription
                 {
-                    ViewDimension = Vortice.Direct3D12.UnorderedAccessViewDimension.Buffer,
-                    Buffer = new Vortice.Direct3D12.BufferUnorderedAccessView
-                    {
-                        StructureByteStride = (uint)Marshal.SizeOf<Shaders.Data.RaytracingOutputData>(),
-                        FirstElement = 0,
-                        NumElements = numElements
-                    }
+                    ViewDimension = Vortice.Direct3D12.UnorderedAccessViewDimension.Texture2D
                 }
             };
 
@@ -93,13 +84,13 @@ namespace Renderer.Direct3D12
         }
 
         public ResourcePool ResourcePool { get; }
-        public GBufferKey FrameDataKey { get; }
+        public AlbedoTextureKey AlbedoKey { get; }
         public OutputTextureKey FrameTextureKey { get; }
         public DepthNormalDataTextureKey DepthNormalTextureKey { get; }
 
         public void Dispose() => disposeTracker.Dispose();
 
-        public class GBufferKey : ResourcePool.UAVResourceKey { }
+        public class AlbedoTextureKey : ResourcePool.UAVResourceKey { }
         public class OutputTextureKey : ResourcePool.UAVResourceKey { }
         public class DepthNormalDataTextureKey : ResourcePool.UAVResourceKey { }
     }
