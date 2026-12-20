@@ -64,7 +64,13 @@ namespace Renderer.FrameGraph.Tests
             new Graph { Operations = operations, Output = output };
 
         public static List<IGraphInstruction> Analyze(GraphResource output, params IGraphOperation[] operations) =>
+            AnalyzeGraph(output, operations).Instructions.ToList();
+
+        public static FrameGraphAnalysis AnalyzeGraph(GraphResource output, params IGraphOperation[] operations) =>
             new FrameGraphAnalyzer().Analyze(Graph(output, operations));
+
+        public static HistoryGraphResource History(GraphResource of, int frames = 1) =>
+            new HistoryGraphResource { Of = of, Frames = frames };
     }
 
     /// <summary>
