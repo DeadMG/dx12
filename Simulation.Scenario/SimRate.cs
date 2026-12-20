@@ -1,4 +1,6 @@
-﻿namespace Simulation
+﻿using System;
+
+namespace Simulation
 {
     public class SimRate
     {

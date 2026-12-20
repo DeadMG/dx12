@@ -1,4 +1,5 @@
-﻿using Data.Space;
+﻿using System;
+using Data.Space;
 using System.Runtime.InteropServices;
 
 namespace Renderer.Direct3D12.Shaders

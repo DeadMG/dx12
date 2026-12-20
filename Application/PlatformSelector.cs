@@ -1,4 +1,5 @@
-﻿using Platform.Contracts;
+﻿using System;
+using Platform.Contracts;
 using Platform.Windows;
 using System.Runtime.InteropServices;
 

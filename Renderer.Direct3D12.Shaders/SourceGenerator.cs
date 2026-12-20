@@ -1,4 +1,6 @@
-﻿namespace Renderer.Direct3D12.Shaders
+﻿using System.IO;
+
+namespace Renderer.Direct3D12.Shaders
 {
     public class SourceGenerator
     {

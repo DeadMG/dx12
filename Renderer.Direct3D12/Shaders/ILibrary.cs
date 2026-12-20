@@ -1,4 +1,6 @@
-﻿
+﻿using System;
+
+
 namespace Renderer.Direct3D12.Shaders
 {
     internal interface ILibrary : IDisposable

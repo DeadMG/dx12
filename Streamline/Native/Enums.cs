@@ -1,4 +1,6 @@
-﻿namespace Streamline.Native
+﻿using System;
+
+namespace Streamline.Native
 {
     /// <summary>sl::Result (sl_result.h).</summary>
     public enum Result : int

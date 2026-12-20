@@ -1,4 +1,6 @@
-﻿namespace Simulation
+﻿using System.Collections.Generic;
+
+namespace Simulation
 {
     public class Volume
     {

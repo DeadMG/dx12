@@ -1,4 +1,5 @@
-﻿using Data.Space;
+﻿using System;
+using Data.Space;
 using System.Numerics;
 
 namespace Simulation
