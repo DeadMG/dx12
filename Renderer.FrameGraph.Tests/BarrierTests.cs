@@ -80,7 +80,7 @@ namespace Renderer.FrameGraph.Tests
         }
 
         [Test]
-        public void ReadInAnotherNewStage_StillSyncsAgainstTheWriter()
+        public void ReadInAnotherNewStage_SyncsOnlyAgainstTheWriter()
         {
             var texture = Texture("T");
             var write = Op("Write", Raytrace, Write(texture, UnorderedAccessView));
@@ -89,11 +89,11 @@ namespace Renderer.FrameGraph.Tests
 
             var instructions = Analyze(output, write, firstRead, secondRead, writeOutput);
 
-            var barrier = instructions.BarriersBefore(secondRead).Single();
-            Assert.That(barrier.FromResourceType, Is.EqualTo(UnorderedAccessView));
-            Assert.That(barrier.ToResourceType, Is.EqualTo(UnorderedAccessView));
-            Assert.That(barrier.FromSyncType, Does.Contain(Raytrace), "A read must wait for the last write");
-            Assert.That(barrier.ToSyncType, Is.EqualTo(BuildAS));
+            // Reads don't have to wait for each other, so the earlier Copy read is not included.
+            Assert.That(Describe(instructions.BarriersBefore(secondRead)), Is.EqualTo(new[]
+            {
+                "Barrier T: UnorderedAccessView[Raytrace] -> UnorderedAccessView[BuildAS]",
+            }));
         }
 
         [Test]
@@ -131,7 +131,7 @@ namespace Renderer.FrameGraph.Tests
             // Copy had already synced against the first write, but not the second one.
             Assert.That(Describe(instructions.BarriersBefore(copyReadAgain)), Is.EqualTo(new[]
             {
-                "Barrier T: UnorderedAccessView[BuildAS, Raytrace] -> UnorderedAccessView[Copy]",
+                "Barrier T: UnorderedAccessView[Raytrace] -> UnorderedAccessView[Copy]",
             }));
         }
 
@@ -206,15 +206,19 @@ namespace Renderer.FrameGraph.Tests
             var copyRead = Op("Copy read", Copy, Read(texture, UnorderedAccessView));
             var buildRead = Op("Build read", BuildAS, Read(texture, UnorderedAccessView));
             var rewrite = Op("Rewrite", Raytrace, Write(texture, UnorderedAccessView));
+            var copyReadAgain = Op("Copy read again", Copy, Read(texture, UnorderedAccessView));
+            var rewriteAgain = Op("Rewrite again", BuildAS, Write(texture, UnorderedAccessView));
 
-            var instructions = Analyze(output, write, copyRead, buildRead, rewrite, writeOutput);
+            var instructions = Analyze(output, write, copyRead, buildRead, rewrite, copyReadAgain, rewriteAgain, writeOutput);
 
-            // Each barrier takes a snapshot of the reader set rather than sharing the live set.
+            // Each write barrier takes a snapshot of the reader set rather than sharing the live set.
             Assert.That(Describe(instructions.BarriersFor(texture)), Is.EqualTo(new[]
             {
                 "Barrier T: UnorderedAccessView[Raytrace] -> UnorderedAccessView[Copy]",
-                "Barrier T: UnorderedAccessView[Copy, Raytrace] -> UnorderedAccessView[BuildAS]",
+                "Barrier T: UnorderedAccessView[Raytrace] -> UnorderedAccessView[BuildAS]",
                 "Barrier T: UnorderedAccessView[BuildAS, Copy, Raytrace] -> UnorderedAccessView[Raytrace]",
+                "Barrier T: UnorderedAccessView[Raytrace] -> UnorderedAccessView[Copy]",
+                "Barrier T: UnorderedAccessView[Copy, Raytrace] -> UnorderedAccessView[BuildAS]",
             }));
         }
 
