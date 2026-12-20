@@ -1,10 +1,10 @@
-﻿using Platform.Contracts;
-using Renderer.FrameGraph.Definitions;
+﻿using Renderer.FrameGraph.Definitions;
 using Renderer.FrameGraph.Definitions.Operations;
+using Renderer.Scene.Operations;
 using System;
 using System.Collections.Generic;
 
-namespace Renderer.FrameGraph
+namespace Renderer.Scene
 {
     public class FrameGraphCalculator
     {

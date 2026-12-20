@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Threading.Tasks;
 using Data.Space;
+using Renderer.Scene;
 
 namespace Platform.Contracts
 {

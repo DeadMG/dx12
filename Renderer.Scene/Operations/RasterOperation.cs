@@ -1,7 +1,8 @@
-﻿using Platform.Contracts;
+﻿using Renderer.FrameGraph.Definitions;
+using Renderer.Scene.UI;
 using System.Collections.Generic;
 
-namespace Renderer.FrameGraph.Definitions.Operations
+namespace Renderer.Scene.Operations
 {
     public class RasterOperation : IGraphOperation
     {

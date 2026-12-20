@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using Data.Space;
 using Simulation;
-using Platform.Contracts;
+using Renderer.Scene.UI;
 
 namespace UI.Renderers
 {

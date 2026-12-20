@@ -1,5 +1,5 @@
 ﻿using Data.Space;
-using Platform.Contracts;
+using Renderer.Scene.UI;
 
 namespace UI.Renderers
 {

@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Data.Space\Data.Space.csproj" />
+    <ProjectReference Include="..\Renderer.FrameGraph\Renderer.FrameGraph.csproj" />
+    <ProjectReference Include="..\Simulation.Scenario\Simulation.Scenario.csproj" />
+  </ItemGroup>
+
+</Project>

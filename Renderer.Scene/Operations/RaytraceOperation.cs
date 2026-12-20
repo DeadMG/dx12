@@ -1,6 +1,7 @@
-﻿using System.Collections.Generic;
+﻿using Renderer.FrameGraph.Definitions;
+using System.Collections.Generic;
 
-namespace Renderer.FrameGraph.Definitions.Operations
+namespace Renderer.Scene.Operations
 {
     // All the shader parameters are baked into the SBT as part of the PrepareTLASOperation
     public class RaytraceOperation : IGraphOperation

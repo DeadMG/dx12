@@ -1,5 +1,5 @@
 ﻿using Data.Space;
-using Platform.Contracts;
+using Renderer.Scene.UI;
 
 namespace Renderer.Direct3D12.UIDraw
 {

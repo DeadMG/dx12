@@ -1,4 +1,4 @@
-﻿namespace Platform.Contracts
+﻿namespace Renderer.Scene.UI
 {
     public interface IBrush
     {

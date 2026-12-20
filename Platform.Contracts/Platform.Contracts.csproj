@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Data.Space\Data.Space.csproj" />
+    <ProjectReference Include="..\Renderer.Scene\Renderer.Scene.csproj" />
     <ProjectReference Include="..\Simulation.Scenario\Simulation.Scenario.csproj" />
   </ItemGroup>
 

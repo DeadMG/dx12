@@ -1,6 +1,6 @@
 ﻿using Data.Space;
 
-namespace Platform.Contracts
+namespace Renderer.Scene.UI
 {
     public interface IDraw
     {

@@ -1,4 +1,4 @@
-﻿namespace Platform.Contracts
+﻿namespace Renderer.Scene
 {
     public class FramePasses
     {

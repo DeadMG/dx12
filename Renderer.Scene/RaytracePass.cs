@@ -1,6 +1,6 @@
 ﻿using Simulation;
 
-namespace Platform.Contracts
+namespace Renderer.Scene
 {
     public class RaytracePass
     {

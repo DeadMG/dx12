@@ -1,4 +1,4 @@
-﻿using Platform.Contracts;
+﻿using Renderer.Scene.UI;
 using UI.Renderers;
 
 namespace UI
