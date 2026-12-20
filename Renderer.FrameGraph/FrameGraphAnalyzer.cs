@@ -122,6 +122,8 @@ namespace Renderer.FrameGraph
             }
 
             // Barrier the backbuffer into Present state
+            if (!resourceStates.ContainsKey(graph.Output)) throw new InvalidOperationException($"Graph output {graph.Output.Key.Description} is never written.");
+
             var backBufferState = resourceStates[graph.Output];
             if (backBufferState.CurrentResourceType != ResourceAccessType.Present || !backBufferState.ValidReadTypes.Contains(GraphSyncType.Present))
             {
