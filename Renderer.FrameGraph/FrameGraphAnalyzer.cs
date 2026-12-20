@@ -55,7 +55,6 @@ namespace Renderer.FrameGraph
 
                         resourceStates[access.Resource] = new ResourceTracking
                         {
-                            ValidReadTypes = {},
                             CurrentResourceType = access.Type,
                             LastWriteType = op.SyncType
                         };
@@ -69,13 +68,14 @@ namespace Renderer.FrameGraph
                     {
                         if (resourceState.ValidReadTypes.Contains(op.SyncType) && access.Mode == ResourceAccessMode.Read) continue;
 
-                        // Emit sync only barrier
+                        // Emit sync only barrier. A read only has to wait for the last write, but a write
+                        // also has to wait for every read since then to finish.
                         instructions.Add(new Barrier
                         {
                             FromResourceType = resourceState.CurrentResourceType,
                             ToResourceType = resourceState.CurrentResourceType,
 
-                            FromSyncType = resourceState.SyncBefore,
+                            FromSyncType = access.Mode == ResourceAccessMode.Read ? [resourceState.LastWriteType] : resourceState.SyncBefore,
                             ToSyncType = op.SyncType,
 
                             Resource = access.Resource,
