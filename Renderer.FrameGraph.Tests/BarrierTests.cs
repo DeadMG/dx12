@@ -302,6 +302,50 @@ namespace Renderer.FrameGraph.Tests
                 "Barrier T: UnorderedAccessView[Raytrace] -> UnorderedAccessView[Raytrace]",
             }));
         }
+
+        [Test]
+        public void SecondReadInWritersStage_EmitsNoFurtherBarrier()
+        {
+            var texture = Texture("T");
+            var write = Op("Write", Raytrace, Write(texture, UnorderedAccessView));
+            var firstRead = Op("Read 1", Raytrace, Read(texture, UnorderedAccessView));
+            var secondRead = Op("Read 2", Raytrace, Read(texture, UnorderedAccessView));
+
+            var instructions = Analyze(output, write, firstRead, secondRead, writeOutput);
+
+            Assert.That(instructions.BarriersBefore(firstRead), Has.Count.EqualTo(1));
+            Assert.That(instructions.BarriersBefore(secondRead), Is.Empty);
+        }
+
+        [Test]
+        public void ReadThatChangesLayout_SyncsItsOwnStageForLaterReads()
+        {
+            var texture = Texture("T");
+            var write = Op("Write", Raytrace, Write(texture, UnorderedAccessView));
+            var firstCopy = Op("Copy 1", Copy, Read(texture, CopySource));
+            var secondCopy = Op("Copy 2", Copy, Read(texture, CopySource));
+
+            var instructions = Analyze(output, write, firstCopy, secondCopy, writeOutput);
+
+            Assert.That(instructions.BarriersBefore(firstCopy), Has.Count.EqualTo(1));
+            Assert.That(instructions.BarriersBefore(secondCopy), Is.Empty);
+        }
+
+        [Test]
+        public void WriteThatChangesLayout_DoesNotSyncItsOwnStageForLaterReads()
+        {
+            var texture = Texture("T");
+            var write = Op("Write", Raytrace, Write(texture, UnorderedAccessView));
+            var copyInto = Op("Copy into", Copy, Write(texture, CopyDestination));
+            var readBack = Op("Read back", Copy, Read(texture, CopyDestination));
+
+            var instructions = Analyze(output, write, copyInto, readBack, writeOutput);
+
+            Assert.That(Describe(instructions.BarriersBefore(readBack)), Is.EqualTo(new[]
+            {
+                "Barrier T: CopyDestination[Copy] -> CopyDestination[Copy]",
+            }));
+        }
     }
 
     [TestFixture]
