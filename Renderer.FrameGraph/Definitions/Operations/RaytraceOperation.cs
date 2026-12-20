@@ -1,7 +1,8 @@
-﻿using Simulation;
+﻿using System.Collections.Generic;
 
 namespace Renderer.FrameGraph.Definitions.Operations
 {
+    // All the shader parameters are baked into the SBT as part of the PrepareTLASOperation
     public class RaytraceOperation : IGraphOperation
     {
         public required IGraphResource TLAS { get; init; }
@@ -10,14 +11,15 @@ namespace Renderer.FrameGraph.Definitions.Operations
         public required IGraphResource OutputDepthNormal { get; init; }
         public required IGraphResource OutputAlbedo { get; init; }
 
-        public required Volume Volume { get; init; }
-        public required Camera Camera { get; init; }
+        public required string Id { get; init; }
 
-        public IEnumerable<ResourceAccess> ReadResources => [new ResourceAccess { Resource = TLAS, Type = ResourceAccessType.RaytracingAccelerationStructure }];
-        public IEnumerable<ResourceAccess> WriteResources => [
-            new ResourceAccess { Resource = OutputColour, Type = ResourceAccessType.UnorderedAccessView },
-            new ResourceAccess { Resource = OutputDepthNormal, Type = ResourceAccessType.UnorderedAccessView },
-            new ResourceAccess { Resource = OutputAlbedo, Type = ResourceAccessType.UnorderedAccessView },
+        public IEnumerable<ResourceAccess> ResourceAccesses => [
+            new ResourceAccess { Resource = TLAS, Type = ResourceAccessType.RaytracingAccelerationStructure, Mode = ResourceAccessMode.Read },
+            new ResourceAccess { Resource = OutputColour, Type = ResourceAccessType.UnorderedAccessView, Mode = ResourceAccessMode.Write },
+            new ResourceAccess { Resource = OutputDepthNormal, Type = ResourceAccessType.UnorderedAccessView, Mode = ResourceAccessMode.Write },
+            new ResourceAccess { Resource = OutputAlbedo, Type = ResourceAccessType.UnorderedAccessView, Mode = ResourceAccessMode.Write },
         ];
+
+        public GraphSyncType SyncType => GraphSyncType.Raytrace;
     }
 }

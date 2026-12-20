@@ -7,9 +7,9 @@ namespace Renderer.FrameGraph.Definitions
         public required Guid Id { get; init; }
         public required string Description { get; init; }
 
-        public bool Equals(GraphResourceKey other)
+        public bool Equals(GraphResourceKey? other)
         {
-            return other.Id == Id;
+            return other?.Id == Id;
         }
 
         public override bool Equals(object? obj)

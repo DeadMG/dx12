@@ -1,4 +1,5 @@
 ﻿using Platform.Contracts;
+using System.Collections.Generic;
 
 namespace Renderer.FrameGraph.Definitions.Operations
 {
@@ -7,7 +8,12 @@ namespace Renderer.FrameGraph.Definitions.Operations
         public required IGraphResource RenderTarget { get; init; }
         public required IUIDrawer Drawer { get; init; }
 
-        public IEnumerable<ResourceAccess> ReadResources => [new ResourceAccess { Resource = RenderTarget, Type = ResourceAccessType.RenderTarget }];
-        public IEnumerable<ResourceAccess> WriteResources => [new ResourceAccess { Resource = RenderTarget, Type = ResourceAccessType.RenderTarget }];
+        public required string Id { get; init; }
+
+        public IEnumerable<ResourceAccess> ResourceAccesses => [
+            new ResourceAccess { Resource = RenderTarget, Type = ResourceAccessType.RenderTarget, Mode = ResourceAccessMode.ReadWrite }
+        ];
+
+        public GraphSyncType SyncType => GraphSyncType.RenderTarget;
     }
 }

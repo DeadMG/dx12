@@ -2,6 +2,7 @@
 using Data.Space;
 using Platform.Contracts;
 using Renderer.Direct3D12.UIDraw;
+using Renderer.FrameGraph;
 using SharpGen.Runtime;
 using System.Runtime.InteropServices;
 using Util;
@@ -135,6 +136,9 @@ namespace Renderer.Direct3D12
 
         public Task Render(ScreenSize size, FramePasses passes)
         {
+            var graph = new FrameGraphCalculator().GetFrameGraph(passes);
+            var instructions = new FrameGraphAnalyzer().Analyze(graph);
+
             return Task.Run(async () =>
             {
                 try

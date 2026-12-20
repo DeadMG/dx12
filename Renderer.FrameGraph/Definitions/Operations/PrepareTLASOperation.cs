@@ -1,10 +1,21 @@
-﻿namespace Renderer.FrameGraph.Definitions.Operations
+﻿using Simulation;
+using System.Collections.Generic;
+
+namespace Renderer.FrameGraph.Definitions.Operations
 {
     public class PrepareTLASOperation : IGraphOperation
     {
         public required IGraphResource TLAS { get; init; }
 
-        public IEnumerable<ResourceAccess> ReadResources => [];
-        public IEnumerable<ResourceAccess> WriteResources => [new ResourceAccess { Resource = TLAS, Type = ResourceAccessType.RaytracingAccelerationStructure }];
+        public required Volume Volume { get; init; }
+        public required Camera Camera { get; init; }
+
+        public required string Id { get; init; }
+
+        public IEnumerable<ResourceAccess> ResourceAccesses => [
+            new ResourceAccess { Resource = TLAS, Type = ResourceAccessType.RaytracingAccelerationStructure, Mode = ResourceAccessMode.Write }
+        ];
+
+        public GraphSyncType SyncType => GraphSyncType.BuildAS;
     }
 }
