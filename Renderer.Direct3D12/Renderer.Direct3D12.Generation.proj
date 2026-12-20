@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <ShaderGeneratorProject>$(MSBuildThisFileDirectory)..\Renderer.Direct3D12.Shaders\Renderer.Direct3D12.Shaders.csproj</ShaderGeneratorProject>
-    <ShaderGeneratorExe>$(MSBuildThisFileDirectory)..\Renderer.Direct3D12.Shaders\bin\$(Configuration)\net11.0\Renderer.Direct3D12.Shaders.exe</ShaderGeneratorExe>
+    <ShaderGeneratorExe>$(MSBuildThisFileDirectory)..\Renderer.Direct3D12.Shaders\bin\$(Configuration)\$(TargetFramework)\Renderer.Direct3D12.Shaders.exe</ShaderGeneratorExe>
     <ShaderGeneratedDir>$(MSBuildProjectDirectory)\obj\Generated\</ShaderGeneratedDir>
     <ShaderSourceList>$(MSBuildProjectDirectory)\obj\ShaderSources.txt</ShaderSourceList>
     <!-- One stamp per configuration, inside the generated folder, so switching configuration regenerates. -->
