@@ -1,4 +1,6 @@
-﻿namespace Renderer.Direct3D12.Shaders
+﻿using System;
+
+namespace Renderer.Direct3D12.Shaders
 {
     internal interface IComputeShader : IDisposable
     {

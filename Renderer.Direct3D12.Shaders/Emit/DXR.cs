@@ -1,4 +1,8 @@
-﻿namespace Renderer.Direct3D12.Shaders.Emit
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Renderer.Direct3D12.Shaders.Emit
 {
     public class DXR
     {
@@ -7,7 +11,8 @@
             var constant = result.Inputs.SingleOrDefault(x => x.BindType == BindType.ConstantBuffer);
             var path = String.Join(".", result.Components);
 
-            return $@"using Util;
+            return $@"using System.Collections.Generic;
+using Util;
 using System.Runtime.InteropServices;
 
 namespace Renderer.Direct3D12.{path} 

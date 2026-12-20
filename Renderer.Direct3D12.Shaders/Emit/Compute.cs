@@ -1,4 +1,8 @@
-﻿namespace Renderer.Direct3D12.Shaders.Emit
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Renderer.Direct3D12.Shaders.Emit
 {
     internal class Compute
     {
@@ -8,7 +12,8 @@
             var location = String.Join(".", result.Components);
             var name = result.PrimaryName.ToIdentifier();
 
-            return @$"using Util;
+            return @$"using System.Collections.Generic;
+using Util;
 using System.Runtime.InteropServices;
 
 namespace Renderer.Direct3D12.{location} {{

@@ -1,4 +1,6 @@
-﻿namespace Data.Space
+﻿using System;
+
+namespace Data.Space
 {
     public static class NumericExtensions
     {

@@ -1,4 +1,8 @@
-﻿namespace Renderer.Direct3D12
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Renderer.Direct3D12
 {
     internal class ShaderBindingTable
     {

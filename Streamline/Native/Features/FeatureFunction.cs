@@ -1,4 +1,6 @@
-﻿namespace Streamline.Native.Features
+﻿using System;
+
+namespace Streamline.Native.Features
 {
     /// <summary>Equivalent of SL_FEATURE_FUN_IMPORT_STATIC: resolves a feature function once and caches it.</summary>
     internal static unsafe class FeatureFunction

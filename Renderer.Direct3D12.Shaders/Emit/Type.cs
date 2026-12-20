@@ -1,4 +1,8 @@
-﻿namespace Renderer.Direct3D12.Shaders.Emit
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Renderer.Direct3D12.Shaders.Emit
 {
     public class Type
     {
@@ -42,7 +46,8 @@
             files.Add(new EmittedFile
             {
                 RelativePath = $"Shaders/Data/{CsharpName(type, null)}.g.cs",
-                Contents = @$"using System.Numerics;
+                Contents = @$"using System;
+using System.Numerics;
 using Data.Space;
 using System.Runtime.InteropServices;
 

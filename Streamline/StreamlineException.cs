@@ -1,4 +1,5 @@
-﻿using Streamline.Native;
+﻿using System;
+using Streamline.Native;
 
 namespace Streamline
 {

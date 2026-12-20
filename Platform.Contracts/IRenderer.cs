@@ -1,4 +1,6 @@
-﻿using Data.Space;
+﻿using System;
+using System.Threading.Tasks;
+using Data.Space;
 
 namespace Platform.Contracts
 {
