@@ -73,7 +73,6 @@ namespace Renderer.FrameGraph.Tests
         }
 
         [Test]
-        [Ignore("Analyzer bug: a graph that never writes its output fails with KeyNotFoundException from the final Present barrier instead of a clear error. Remove this Ignore once fixed.")]
         public void OutputThatIsNeverWritten_Throws()
         {
             var output = BackBuffer();

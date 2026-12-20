@@ -287,7 +287,6 @@ namespace Renderer.FrameGraph.Tests
         }
 
         [Test]
-        [Ignore("Analyzer bug: the writer's own stage counts as already synced, so a read in the same stage as the last write gets no barrier. Remove this Ignore once fixed.")]
         public void ReadAfterWriteInSameStage_EmitsBarrier()
         {
             // Two raytracing dispatches: the first writes a UAV, the second reads it. Without a
