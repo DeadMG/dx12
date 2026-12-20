@@ -1,7 +1,8 @@
 ﻿using Simulation;
+using Renderer.FrameGraph.Definitions;
 using System.Collections.Generic;
 
-namespace Renderer.FrameGraph.Definitions.Operations
+namespace Renderer.Scene.Operations
 {
     public class PrepareTLASOperation : IGraphOperation
     {

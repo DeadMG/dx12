@@ -7,6 +7,7 @@ using Data.Space;
 using Platform.Contracts;
 using Renderer.Direct3D12.UIDraw;
 using Renderer.FrameGraph;
+using Renderer.Scene;
 using SharpGen.Runtime;
 using System.Runtime.InteropServices;
 using Util;

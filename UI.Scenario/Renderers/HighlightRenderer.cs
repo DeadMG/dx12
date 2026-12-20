@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 using Data.Space;
-using Platform.Contracts;
+using Renderer.Scene.UI;
 using Simulation;
 
 namespace UI.Renderers

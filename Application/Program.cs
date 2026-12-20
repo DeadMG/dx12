@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Data.Mesh;
 using Data.Space;
 using Platform.Contracts;
+using Renderer.Scene;
 using Simulation;
 using System.Diagnostics;
 using System.Numerics;

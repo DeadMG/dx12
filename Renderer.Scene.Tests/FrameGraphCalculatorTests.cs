@@ -1,12 +1,14 @@
-using Data.Space;
+﻿using Data.Space;
 using NUnit.Framework;
-using Platform.Contracts;
+using Renderer.FrameGraph;
 using Renderer.FrameGraph.Definitions;
+using Renderer.FrameGraph.Tests;
+using Renderer.Scene.UI;
 using Simulation;
 using System.Numerics;
 using static Renderer.FrameGraph.Tests.InstructionText;
 
-namespace Renderer.FrameGraph.Tests
+namespace Renderer.Scene.Tests
 {
     /// <summary>
     /// End-to-end checks of the instruction streams for the graphs the renderer actually builds.

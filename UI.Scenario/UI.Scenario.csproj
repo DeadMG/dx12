@@ -10,6 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Data.Space\Data.Space.csproj" />
     <ProjectReference Include="..\Platform.Contracts\Platform.Contracts.csproj" />
+    <ProjectReference Include="..\Renderer.Scene\Renderer.Scene.csproj" />
     <ProjectReference Include="..\Simulation.Scenario\Simulation.Scenario.csproj" />
     <ProjectReference Include="..\Simulation.Physics\Simulation.Physics.csproj" />
     <ProjectReference Include="..\Util\Util.csproj" />

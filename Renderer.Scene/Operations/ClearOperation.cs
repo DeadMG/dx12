@@ -1,7 +1,8 @@
 ﻿using Data.Space;
+using Renderer.FrameGraph.Definitions;
 using System.Collections.Generic;
 
-namespace Renderer.FrameGraph.Definitions.Operations
+namespace Renderer.Scene.Operations
 {
     public class ClearOperation : IGraphOperation
     {
