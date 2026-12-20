@@ -1,7 +1,7 @@
 <Project>
     <Target Name="AgilitySDKPatch" AfterTargets="Build">
         <PropertyGroup>
-            <ExecutablePath>bin\$(Configuration)\net11.0\Application.exe</ExecutablePath>
+            <ExecutablePath>bin\$(Configuration)\$(TargetFramework)\Application.exe</ExecutablePath>
         </PropertyGroup>
         <Exec Command="..\AgilitySDK\Patcher\D3D12SDKVersionPatcher.exe $(ExecutablePath) 615 AgilitySDK $(ExecutablePath)" />
     </Target>
