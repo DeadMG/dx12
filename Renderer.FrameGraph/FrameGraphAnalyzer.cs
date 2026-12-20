@@ -55,8 +55,9 @@ namespace Renderer.FrameGraph
 
                         resourceStates[access.Resource] = new ResourceTracking
                         {
-                            ValidReadTypes = { op.SyncType },
-                            CurrentResourceType = access.Type
+                            ValidReadTypes = {},
+                            CurrentResourceType = access.Type,
+                            LastWriteType = op.SyncType
                         };
 
                         continue;
@@ -74,7 +75,7 @@ namespace Renderer.FrameGraph
                             FromResourceType = resourceState.CurrentResourceType,
                             ToResourceType = resourceState.CurrentResourceType,
 
-                            FromSyncType = resourceState.ValidReadTypes.ToArray(),
+                            FromSyncType = resourceState.SyncBefore,
                             ToSyncType = op.SyncType,
 
                             Resource = access.Resource,
@@ -84,8 +85,10 @@ namespace Renderer.FrameGraph
                         if (access.Mode != ResourceAccessMode.Read)
                         {
                             resourceState.ValidReadTypes.Clear();
+                            resourceState.LastWriteType = op.SyncType;
                         }
-                        resourceState.ValidReadTypes.Add(op.SyncType);
+
+                        if (access.Mode == ResourceAccessMode.Read) resourceState.ValidReadTypes.Add(op.SyncType);
 
                         continue;
                     }
@@ -97,7 +100,7 @@ namespace Renderer.FrameGraph
                         FromResourceType = resourceState.CurrentResourceType,
                         ToResourceType = access.Type,
 
-                        FromSyncType = resourceState.ValidReadTypes.ToArray(),
+                        FromSyncType = resourceState.SyncBefore,
                         ToSyncType = op.SyncType,
 
                         Resource = access.Resource,
@@ -105,7 +108,9 @@ namespace Renderer.FrameGraph
 
                     resourceState.CurrentResourceType = access.Type;
                     resourceState.ValidReadTypes.Clear();
-                    resourceState.ValidReadTypes.Add(op.SyncType);
+                    resourceState.LastWriteType = op.SyncType;
+
+                    if (access.Mode == ResourceAccessMode.Read) resourceState.ValidReadTypes.Add(op.SyncType);
                 }
 
                 instructions.Add(new ExecuteOperation { Operation = op });
@@ -122,6 +127,8 @@ namespace Renderer.FrameGraph
             }
 
             // Barrier the backbuffer into Present state
+            if (!resourceStates.ContainsKey(graph.Output)) throw new InvalidOperationException($"Graph output {graph.Output.Key.Description} is never written.");
+
             var backBufferState = resourceStates[graph.Output];
             if (backBufferState.CurrentResourceType != ResourceAccessType.Present || !backBufferState.ValidReadTypes.Contains(GraphSyncType.Present))
             {
@@ -132,7 +139,7 @@ namespace Renderer.FrameGraph
                     FromResourceType = backBufferState.CurrentResourceType,
                     ToResourceType = ResourceAccessType.Present,
 
-                    FromSyncType = backBufferState.ValidReadTypes.ToArray(),
+                    FromSyncType = backBufferState.SyncBefore,
                     ToSyncType = GraphSyncType.Present,
                 });
             }
@@ -145,7 +152,10 @@ namespace Renderer.FrameGraph
         private class ResourceTracking
         {
             public required ResourceAccessType CurrentResourceType { get; set; }
+            public required GraphSyncType LastWriteType { get; set; }
             public HashSet<GraphSyncType> ValidReadTypes { get; } = new HashSet<GraphSyncType>();
+
+            public GraphSyncType[] SyncBefore => ValidReadTypes.Concat([LastWriteType]).Distinct().ToArray();
         }
 
         private class ResourceLifetime
