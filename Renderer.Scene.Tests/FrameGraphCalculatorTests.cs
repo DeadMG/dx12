@@ -31,7 +31,7 @@ namespace Renderer.Scene.Tests
         [Test]
         public void NoPasses_ClearsAndPresents()
         {
-            var instructions = new FrameGraphAnalyzer().Analyze(Build(null, null));
+            var instructions = new FrameGraphAnalyzer().Analyze(Build(null, null)).Instructions;
 
             Assert.That(Describe(instructions), Is.EqualTo(new[]
             {
@@ -46,7 +46,7 @@ namespace Renderer.Scene.Tests
         [Test]
         public void UIOnly_ClearsThenDrawsUI()
         {
-            var instructions = new FrameGraphAnalyzer().Analyze(Build(null, drawUI));
+            var instructions = new FrameGraphAnalyzer().Analyze(Build(null, drawUI)).Instructions;
 
             Assert.That(Describe(instructions), Is.EqualTo(new[]
             {
@@ -63,7 +63,7 @@ namespace Renderer.Scene.Tests
         [Test]
         public void RaytraceOnly_CopiesRaytraceOutputToBackBuffer()
         {
-            var instructions = new FrameGraphAnalyzer().Analyze(Build(raytrace, null));
+            var instructions = new FrameGraphAnalyzer().Analyze(Build(raytrace, null)).Instructions;
 
             Assert.That(Describe(instructions), Is.EqualTo(new[]
             {
@@ -90,7 +90,7 @@ namespace Renderer.Scene.Tests
         [Test]
         public void RaytraceAndUI_DrawsUIOverCopiedRaytraceOutput()
         {
-            var instructions = new FrameGraphAnalyzer().Analyze(Build(raytrace, drawUI));
+            var instructions = new FrameGraphAnalyzer().Analyze(Build(raytrace, drawUI)).Instructions;
 
             Assert.That(Describe(instructions), Is.EqualTo(new[]
             {
@@ -122,7 +122,7 @@ namespace Renderer.Scene.Tests
         [TestCase(true, true)]
         public void EveryResourceIsOnlyUsedWhileAlive(bool withRaytrace, bool withUI)
         {
-            var instructions = new FrameGraphAnalyzer().Analyze(Build(withRaytrace ? raytrace : null, withUI ? drawUI : null));
+            var instructions = new FrameGraphAnalyzer().Analyze(Build(withRaytrace ? raytrace : null, withUI ? drawUI : null)).Instructions;
 
             LifetimeAssert.ResourcesAreOnlyUsedWhileAlive(instructions);
         }

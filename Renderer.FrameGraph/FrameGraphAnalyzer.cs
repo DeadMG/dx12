@@ -8,7 +8,7 @@ namespace Renderer.FrameGraph
 {
     public class FrameGraphAnalyzer
     {
-        public List<IGraphInstruction> Analyze(Graph graph)
+        public FrameGraphAnalysis Analyze(Graph graph)
         {
             if (!(graph.Output.Type is TextureResourceType outputTextureType)) throw new InvalidOperationException("The frame graph must produce a Texture output");
             if (outputTextureType.Format != TextureFormat.BackBufferFormat) throw new InvalidOperationException("The frame graph must produce a texture of BackBuffer format");
@@ -17,10 +17,26 @@ namespace Renderer.FrameGraph
             var instructions = new List<IGraphInstruction>();
             var lifetimes = new Dictionary<IGraphResource, ResourceLifetime>();
 
+            // Every distinct resource, in the order it is first used. A history resource is the
+            // same physical resource as the one it is the history of, so both map to that one.
+            var resources = new List<GraphResource>();
+            var unorderedAccessResources = new HashSet<GraphResource>();
+
             foreach (var op in graph.Operations)
             {
                 foreach (var access in op.ResourceAccesses)
-                {                    
+                {
+                    var physical = Physical(access.Resource);
+                    if (!resources.Contains(physical)) resources.Add(physical);
+
+                    if (access.Type == ResourceAccessType.UnorderedAccessView)
+                    {
+                        // The executor treats the output as the swap chain back buffer, which it
+                        // does not create with UAV access.
+                        if (physical == graph.Output) throw new InvalidOperationException($"Graph output {graph.Output.Key.Description} may not be accessed as an unordered access view, by {op.GetType().Name} {op.Id}.");
+                        unorderedAccessResources.Add(physical);
+                    }
+
                     if (lifetimes.ContainsKey(access.Resource))
                     {
                         lifetimes[access.Resource].End = op;
@@ -146,8 +162,20 @@ namespace Renderer.FrameGraph
 
             instructions.Add(new Present { Target = graph.Output });
             instructions.Add(new EndResourceLifetime { Resource = graph.Output });
-            return instructions;
+
+            return new FrameGraphAnalysis
+            {
+                Instructions = instructions,
+                Resources = resources.Select(r => new AnalyzedResource { Resource = r, IsUnorderedAccess = unorderedAccessResources.Contains(r) }).ToList(),
+            };
         }
+
+        private static GraphResource Physical(IGraphResource resource) => resource switch
+        {
+            GraphResource current => current,
+            HistoryGraphResource history => history.Of,
+            _ => throw new InvalidOperationException($"Unknown resource kind {resource.GetType().Name} for {resource.Key.Description}."),
+        };
 
         private class ResourceTracking
         {

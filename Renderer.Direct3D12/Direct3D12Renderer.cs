@@ -142,7 +142,7 @@ namespace Renderer.Direct3D12
         public Task Render(ScreenSize size, FramePasses passes)
         {
             var graph = new FrameGraphCalculator().GetFrameGraph(passes);
-            var instructions = new FrameGraphAnalyzer().Analyze(graph);
+            var analysis = new FrameGraphAnalyzer().Analyze(graph);
 
             return Task.Run(async () =>
             {

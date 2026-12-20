@@ -280,9 +280,9 @@ namespace Renderer.FrameGraph.Tests
         {
             var tlas = AccelerationStructure("TLAS");
             var build = Op("Build", BuildAS, Write(tlas, RaytracingAccelerationStructure));
-            var trace = Op("Trace", Raytrace, Read(tlas, RaytracingAccelerationStructure), Write(output, UnorderedAccessView));
+            var trace = Op("Trace", Raytrace, Read(tlas, RaytracingAccelerationStructure), Write(Texture("Colour"), UnorderedAccessView));
 
-            var instructions = Analyze(output, build, trace);
+            var instructions = Analyze(output, build, trace, writeOutput);
 
             Assert.That(Describe(instructions.BarriersFor(tlas)), Is.EqualTo(new[]
             {
