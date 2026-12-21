@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Linq;
+using System.Numerics;
 using Data.Space;
 using Simulation;
 using Simulation.Physics;
@@ -140,6 +141,7 @@ namespace Renderer.Direct3D12
                 Origin = camera.Position,
                 SceneBVHIndex = tlas,
                 MaxDepth = camera.FarPlane,
+                Jitter = Jitter(),
             }.GetBytes());
         }
 
@@ -175,6 +177,20 @@ namespace Renderer.Direct3D12
                 Type = Vortice.Direct3D12.RaytracingAccelerationStructureType.TopLevel,
                 InstanceDescriptions = frameResources.TransferToUnorderedAccess(descriptions).GPUVirtualAddress,
             });
+        }
+
+        private Vector2 Jitter()
+        {
+            // per frame:
+            int i = (frameCount % 8) + 1;   // start at 1, since index 0 gives (0,0)
+            return new Vector2(Halton(i, 2) - 0.5f, Halton(i, 3) - 0.5f);
+        }
+
+        static float Halton(int index, int b)
+        {
+            float f = 1, r = 0;
+            while (index > 0) { f /= b; r += f * (index % b); index /= b; }
+            return r;
         }
 
         public void Dispose()

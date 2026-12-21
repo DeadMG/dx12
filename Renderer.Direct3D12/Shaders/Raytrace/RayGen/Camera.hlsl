@@ -13,6 +13,7 @@ struct CameraMatrices
 
     uint SceneBVHIndex;
     
+    float2 Jitter;
     float MaxDepth;
 };
 
@@ -29,7 +30,7 @@ void Camera()
     // (often maps to pixels, so this could represent a pixel coordinate).
     uint2 launchIndex = DispatchRaysIndex().xy;
     // 0.5f puts us in the center of that pixel
-    float2 pixelCoordinate = launchIndex.xy + 0.5f;
+    float2 pixelCoordinate = launchIndex.xy + 0.5f + CameraData.Jitter;
     // The given dimensions are the absolute maximum of the frustum; they are on the boundaries. There's 1 more boundary than there is pixels.
     float2 dims = float2(DispatchRaysDimensions().xy) + 1.0f;
     
