@@ -10,6 +10,7 @@ struct ObjectRadianceParameters
 {
     uint MaxBounces;
     float AmbientLight;
+    float3 CameraForwards;
     
     uint Seed;
     uint TrianglesIndex;
@@ -122,7 +123,7 @@ void ObjectRadiance(inout RadiancePayload payload, TriangleAttributes attrib)
         RWTexture2D<uint2> DepthNormalTexture = ResourceDescriptorHeap[Settings.DepthNormalDataTextureIndex];
         DepthNormalData depthNormal;
         depthNormal.Normal = cartesianToDirection(normal);
-        depthNormal.Depth = RayTCurrent();
+        depthNormal.Depth = RayTCurrent() * dot(WorldRayDirection(), Settings.CameraForwards);
         DepthNormalTexture[index] = packDepthNormal(depthNormal);
         
         float3 incomingLight = monteCarlo(ResourceDescriptorHeap[Settings.TLASIndex], ResourceDescriptorHeap[Settings.LightsIndex], depth, normal, startPosition, seed);

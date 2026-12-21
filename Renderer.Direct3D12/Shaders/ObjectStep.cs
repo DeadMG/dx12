@@ -55,7 +55,7 @@ namespace Renderer.Direct3D12.Shaders
             disposeTracker.Dispose();
         }
 
-        public IEnumerable<Vortice.Direct3D12.RaytracingInstanceDescription> PrepareRaytracing(Volume volume, uint tlasIndex, FrameResources resources, ShaderBindingTable table, ResourcePool.ResourceLifetime<OutputTextureKey> outputTexture, ResourcePool.ResourceLifetime<DepthNormalDataTextureKey> depthNormal, ResourcePool.ResourceLifetime<AlbedoTextureKey> albedo)
+        public IEnumerable<Vortice.Direct3D12.RaytracingInstanceDescription> PrepareRaytracing(Camera camera, Volume volume, uint tlasIndex, FrameResources resources, ShaderBindingTable table, ResourcePool.ResourceLifetime<OutputTextureKey> outputTexture, ResourcePool.ResourceLifetime<DepthNormalDataTextureKey> depthNormal, ResourcePool.ResourceLifetime<AlbedoTextureKey> albedo)
         {
             var lights = volume.Units.Select(u => LightSource(u, resources)).Concat(volume.Map.Objects.Select(o => LightSource(o, resources))).Where(s => s.Power > 0).ToArray();
             var lightBuffer = resources.TransferToUpload(lights);
@@ -65,7 +65,7 @@ namespace Renderer.Direct3D12.Shaders
                 .Select(u => new InstanceDescription
                 {
                     BLAS = GetBLAS(u.Blueprint.Name, u.Blueprint.Mesh, resources),
-                    HitGroup = GetHitGroup(table, lightIndex, tlasIndex, albedo, depthNormal, outputTexture, volume.Map.AmbientLightLevel, u.WorldMatrix, u.Blueprint.Mesh, resources),
+                    HitGroup = GetHitGroup(camera, table, lightIndex, tlasIndex, albedo, depthNormal, outputTexture, volume.Map.AmbientLightLevel, u.WorldMatrix, u.Blueprint.Mesh, resources),
                     Transform = u.WorldMatrix
                 });
 
@@ -73,7 +73,7 @@ namespace Renderer.Direct3D12.Shaders
                 .Select(o => new InstanceDescription
                 {
                     BLAS = GetBLAS(o.Name, o.Geometry, resources),
-                    HitGroup = GetHitGroup(table, lightIndex, tlasIndex, albedo, depthNormal, outputTexture, volume.Map.AmbientLightLevel, o.WorldMatrix, o.Geometry, resources),
+                    HitGroup = GetHitGroup(camera, table, lightIndex, tlasIndex, albedo, depthNormal, outputTexture, volume.Map.AmbientLightLevel, o.WorldMatrix, o.Geometry, resources),
                     Transform = o.WorldMatrix
                 });
 
@@ -90,7 +90,7 @@ namespace Renderer.Direct3D12.Shaders
                 });
         }
 
-        private int GetHitGroup(ShaderBindingTable shaderTable, uint lightIndex, uint tlasIndex, ResourcePool.ResourceLifetime<AlbedoTextureKey> albedo, ResourcePool.ResourceLifetime<DepthNormalDataTextureKey> depthNormal, ResourcePool.ResourceLifetime<OutputTextureKey> output, float ambientLight, Matrix4x4 worldMatrix, IGeometry geometry, FrameResources resources)
+        private int GetHitGroup(Camera camera, ShaderBindingTable shaderTable, uint lightIndex, uint tlasIndex, ResourcePool.ResourceLifetime<AlbedoTextureKey> albedo, ResourcePool.ResourceLifetime<DepthNormalDataTextureKey> depthNormal, ResourcePool.ResourceLifetime<OutputTextureKey> output, float ambientLight, Matrix4x4 worldMatrix, IGeometry geometry, FrameResources resources)
         {
             if (geometry is SphereGeometry sphere)
             {
@@ -99,7 +99,7 @@ namespace Renderer.Direct3D12.Shaders
 
             if (geometry is Mesh mesh)
             {
-                return PrepareMeshHitGroup(shaderTable, lightIndex, tlasIndex, albedo, depthNormal, output, ambientLight, mesh, resources);
+                return PrepareMeshHitGroup(camera, shaderTable, lightIndex, tlasIndex, albedo, depthNormal, output, ambientLight, mesh, resources);
             }
 
             throw new InvalidOperationException();
@@ -124,7 +124,7 @@ namespace Renderer.Direct3D12.Shaders
             return shaderTable.AddHit(sphereHitGroup, parameters);
         }
 
-        private int PrepareMeshHitGroup(ShaderBindingTable shaderTable, uint lightIndex, uint tlasIndex, ResourcePool.ResourceLifetime<AlbedoTextureKey> albedo, ResourcePool.ResourceLifetime<DepthNormalDataTextureKey> depthNormal, ResourcePool.ResourceLifetime<OutputTextureKey> output, float ambientLight, Mesh mesh, FrameResources resources)
+        private int PrepareMeshHitGroup(Camera camera, ShaderBindingTable shaderTable, uint lightIndex, uint tlasIndex, ResourcePool.ResourceLifetime<AlbedoTextureKey> albedo, ResourcePool.ResourceLifetime<DepthNormalDataTextureKey> depthNormal, ResourcePool.ResourceLifetime<OutputTextureKey> output, float ambientLight, Mesh mesh, FrameResources resources)
         {
             var meshData = resources.Permanent.MeshResourceCache.Load(mesh, resources);
 
@@ -139,6 +139,7 @@ namespace Renderer.Direct3D12.Shaders
                 AlbedoTextureIndex = resources.HeapAccumulator.AddUAV(albedo.Resource, albedo.Key.UAV),
                 OutputTextureIndex = resources.HeapAccumulator.AddUAV(output.Resource, output.Key.UAV),
                 DepthNormalDataTextureIndex = resources.HeapAccumulator.AddUAV(depthNormal.Resource, depthNormal.Key.UAV),
+                CameraForwards = camera.TargetDirection,
             }.GetBytes();
 
             return shaderTable.AddHit(objectHitGroup, parameters);

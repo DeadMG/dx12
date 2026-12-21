@@ -15,6 +15,7 @@ struct StarfieldParameters
     uint AlbedoTextureIndex;
     uint OutputTextureIndex;
     uint DepthNormalDataTextureIndex;
+    float MaxDepth;
 };
 
 ConstantBuffer<StarfieldParameters> Parameters : register(b0);
@@ -123,8 +124,8 @@ void RadianceMiss(inout RadiancePayload payload)
         
         RWTexture2D<uint2> DepthNormalTexture = ResourceDescriptorHeap[Parameters.DepthNormalDataTextureIndex];
         DepthNormalData depthNormal;
-        depthNormal.Normal = zeroDirection();
-        depthNormal.Depth = 0;
+        depthNormal.Normal = cartesianToDirection(-WorldRayDirection());
+        depthNormal.Depth = Parameters.MaxDepth;
         DepthNormalTexture[DispatchRaysIndex().xy] = packDepthNormal(depthNormal);
         
         RWTexture2D<float4> outputTexture = ResourceDescriptorHeap[Parameters.OutputTextureIndex];

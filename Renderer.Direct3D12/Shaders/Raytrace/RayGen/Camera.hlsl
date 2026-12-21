@@ -12,6 +12,8 @@ struct CameraMatrices
     float3 Origin;
 
     uint SceneBVHIndex;
+    
+    float MaxDepth;
 };
 
 // Camera matrices
@@ -44,7 +46,7 @@ void Camera()
     ray.Origin = CameraData.Origin;
     ray.Direction = normalize(target - CameraData.Origin);
     ray.TMin = 0.01;
-    ray.TMax = 10000;
+    ray.TMax = CameraData.MaxDepth;
     
     TraceRay(
         SceneBVH,

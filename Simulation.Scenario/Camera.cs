@@ -29,6 +29,11 @@ namespace Simulation
         public Matrix4x4 ViewProjection { get; private set; }
         public Matrix4x4 InvViewProjection { get; private set; }
 
+        public Vector3 TargetDirection => Vector3.Transform(new Vector3(0, 0, 1), Orientation);
+
+        public float FarPlane => 65504;
+        public float NearPlane => 1;
+
         public void Resize(ScreenSize newSize)
         {
             this.size = newSize;
@@ -38,8 +43,8 @@ namespace Simulation
 
         private void CreateProjectionMatrices()
         {
-            var viewMatrix = Matrix4x4.CreateLookAtLeftHanded(Position, Position + Vector3.Transform(new Vector3(0, 0, 1), Orientation), Vector3.Transform(new Vector3(0, 1, 0), Orientation));
-            var projMatrix = Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(Fov.ToRadians(), (float)size.Width / size.Height, 1f, float.PositiveInfinity);
+            var viewMatrix = Matrix4x4.CreateLookAtLeftHanded(Position, Position + TargetDirection, Vector3.Transform(new Vector3(0, 1, 0), Orientation));
+            var projMatrix = Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(Fov.ToRadians(), (float)size.Width / size.Height, NearPlane, FarPlane);
             ViewProjection = viewMatrix * projMatrix;
 
             if (Matrix4x4.Invert(ViewProjection, out var unprojection))

@@ -77,8 +77,8 @@ namespace Renderer.Direct3D12
                 var tlasReservation = resources.HeapAccumulator.ReserveRaytracingStructure();
                 
                 AddRayGen(shaderTable, camera, tlasReservation.Offset);
-                AddMissShader(volume, shaderTable, outputTextureLease, depthNormalLease, albedoLease, resources);
-                var instanceDescriptions = objectStep.PrepareRaytracing(volume, tlasReservation.Offset, resources, shaderTable, outputTextureLease, depthNormalLease, albedoLease).ToArray();
+                AddMissShader(volume, camera, shaderTable, outputTextureLease, depthNormalLease, albedoLease, resources);
+                var instanceDescriptions = objectStep.PrepareRaytracing(camera, volume, tlasReservation.Offset, resources, shaderTable, outputTextureLease, depthNormalLease, albedoLease).ToArray();
                 
                 tlasReservation.Commit(CreateTLAS(resources, instanceDescriptions));
                 
@@ -139,10 +139,11 @@ namespace Renderer.Direct3D12
                 WorldTopRight = frustum.Points[2],
                 Origin = camera.Position,
                 SceneBVHIndex = tlas,
+                MaxDepth = camera.FarPlane,
             }.GetBytes());
         }
 
-        private void AddMissShader(Volume volume, ShaderBindingTable shaderTable, ResourcePool.ResourceLifetime<OutputTextureKey> outputTexture, ResourcePool.ResourceLifetime<DepthNormalDataTextureKey> depthNormal, ResourcePool.ResourceLifetime<AlbedoTextureKey> albedo, FrameResources resources)
+        private void AddMissShader(Volume volume, Camera camera, ShaderBindingTable shaderTable, ResourcePool.ResourceLifetime<OutputTextureKey> outputTexture, ResourcePool.ResourceLifetime<DepthNormalDataTextureKey> depthNormal, ResourcePool.ResourceLifetime<AlbedoTextureKey> albedo, FrameResources resources)
         {
             var mapData = resources.Permanent.MapResourceCache.Get(volume.Map, resources);
 
@@ -158,6 +159,7 @@ namespace Renderer.Direct3D12
                 AmbientLight = volume.Map.AmbientLightLevel,
                 CategoryIndex = resources.HeapAccumulator.AddStructuredBuffer(mapData.Categories),
                 DepthNormalDataTextureIndex = resources.HeapAccumulator.AddUAV(depthNormal.Resource, depthNormal.Key.UAV),
+                MaxDepth = camera.FarPlane,
             };
 
             shaderTable.AddMiss(radianceMiss.Export, parameters.GetBytes());
