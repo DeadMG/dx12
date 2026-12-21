@@ -4,52 +4,54 @@ using System.Numerics;
 
 namespace Simulation
 {
+    public record struct CameraData(ScreenSize ScreenSize, Vector3 Position, Quaternion Orientation, float Fov)
+    {
+    }
+
     public class Camera
     {
-        private ScreenSize size;
-        private float fov;
-        private Vector3 position;
-        private Quaternion orientation;
-
-        public Camera(ScreenSize size, Vector3 position, Quaternion orientation, float fov)
+        public Camera(CameraData Data)
         {
-            this.size = size;
-            this.position = position;
-            this.orientation = orientation;
-            this.fov = fov;
+            this.Data = Data;
 
-            CreateProjectionMatrices();
+            TargetDirection = Vector3.Transform(new Vector3(0, 0, 1), Orientation);
+
+            View = Matrix4x4.CreateLookAtLeftHanded(Position, Position + TargetDirection, Vector3.Transform(new Vector3(0, 1, 0), Orientation));
+            InverseView = AssertInvert(View);
+
+            Projection = Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(Fov.ToRadians(), (float)Data.ScreenSize.Width / Data.ScreenSize.Height, NearPlane, FarPlane);
+            InverseProjection = AssertInvert(Projection);
+            
+            ViewProjection = View * Projection;
+            InverseViewProjection = AssertInvert(ViewProjection);
         }
 
-        public Vector3 Position { get => position; set { position = value; CreateProjectionMatrices(); } }
-        public Quaternion Orientation { get => orientation; set { orientation = value; CreateProjectionMatrices(); } }
-        public float Fov { get => fov; set { fov = value; CreateProjectionMatrices(); } }
-        public ScreenSize ScreenSize => size;
+        public CameraData Data { get; init; }
 
-        public Matrix4x4 ViewProjection { get; private set; }
-        public Matrix4x4 InvViewProjection { get; private set; }
+        public Vector3 Position => Data.Position;
+        public Quaternion Orientation => Data.Orientation;
+        public ScreenSize ScreenSize => Data.ScreenSize;
+        public float Fov => Data.Fov;
 
-        public Vector3 TargetDirection => Vector3.Transform(new Vector3(0, 0, 1), Orientation);
+        public Matrix4x4 View { get; private init; }
+        public Matrix4x4 InverseView { get; private init; }
+
+        public Matrix4x4 Projection { get; private init; }
+        public Matrix4x4 InverseProjection { get; private init; }
+
+        public Matrix4x4 ViewProjection { get; private init; }
+        public Matrix4x4 InverseViewProjection { get; private init; }
+
+        public Vector3 TargetDirection { get; private init; }
 
         public float FarPlane => 65504;
         public float NearPlane => 1;
 
-        public void Resize(ScreenSize newSize)
+        private Matrix4x4 AssertInvert(Matrix4x4 main)
         {
-            this.size = newSize;
-
-            CreateProjectionMatrices();
-        }
-
-        private void CreateProjectionMatrices()
-        {
-            var viewMatrix = Matrix4x4.CreateLookAtLeftHanded(Position, Position + TargetDirection, Vector3.Transform(new Vector3(0, 1, 0), Orientation));
-            var projMatrix = Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(Fov.ToRadians(), (float)size.Width / size.Height, NearPlane, FarPlane);
-            ViewProjection = viewMatrix * projMatrix;
-
-            if (Matrix4x4.Invert(ViewProjection, out var unprojection))
+            if (Matrix4x4.Invert(main, out var unprojection))
             {
-                InvViewProjection = unprojection;
+                return unprojection;
             }
             else
             {

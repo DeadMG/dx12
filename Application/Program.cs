@@ -132,8 +132,7 @@ namespace Application
             var screenSize = await window.GetSize();
 
             var uiState = new UI.Scenario(screenSize, volume);
-            uiState.CurrentCamera.Position = new Vector3(0, 30, 0);
-            uiState.CurrentCamera.Orientation = Quaternion.CreateFromAxisAngle(new Vector3(1, 0, 0), 90f.ToRadians());
+            uiState.CurrentCamera = new Camera(uiState.CurrentCamera.Data with { Position = new Vector3(0, 30, 0), Orientation = Quaternion.CreateFromAxisAngle(new Vector3(1, 0, 0), 90f.ToRadians()) });
 
             var controlScheme = new StandardControlScheme(uiState);
             var listener = new WindowListener(controlScheme);

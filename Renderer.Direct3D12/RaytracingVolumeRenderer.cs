@@ -28,6 +28,7 @@ namespace Renderer.Direct3D12
         private readonly ScreenSizeDependent<ScreenSizeRaytraceResources> screenRaytraceResources;
 
         private int frameCount = 0;
+        private Camera previousCamera = null;
 
         public RaytracingVolumeRenderer(PermanentResources permanentResources, ScreenSize screenSize, Vortice.DXGI.Format renderTargetFormat)
         {
@@ -97,6 +98,7 @@ namespace Renderer.Direct3D12
             }
 
             frameCount++;
+            previousCamera = camera;
         }
 
         private static void CopyToRenderTarget(Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList, ResourcePool.ResourceLifetime<OutputTextureKey> output, Vortice.Direct3D12.ID3D12Resource renderTarget)
@@ -131,7 +133,7 @@ namespace Renderer.Direct3D12
 
         private void AddRayGen(ShaderBindingTable shaderTable, Camera camera, uint tlas)
         {
-            var frustum = Frustum.FromScreen(new ScreenRectangle { Start = new ScreenPosition(0, 0), End = new ScreenPosition((int)camera.ScreenSize.Width, (int)camera.ScreenSize.Height) }, camera.ScreenSize, camera.InvViewProjection);
+            var frustum = Frustum.FromScreen(new ScreenRectangle { Start = new ScreenPosition(0, 0), End = new ScreenPosition((int)camera.ScreenSize.Width, (int)camera.ScreenSize.Height) }, camera.ScreenSize, camera.InverseViewProjection);
 
             shaderTable.AddRayGeneration(cameraShader.Export, new Shaders.Data.CameraMatrices
             {

@@ -2,6 +2,7 @@
 using Data.Space;
 using Simulation;
 using System.Numerics;
+using System.Linq;
 
 namespace UI
 {
@@ -24,7 +25,7 @@ namespace UI
 
         public Camera CameraFor(Volume volume)
         {
-            if (!Cameras.ContainsKey(volume)) Cameras[volume] = new Camera(screenSize, new Vector3(0, 30, 0), Quaternion.CreateFromAxisAngle(new Vector3(1, 0, 0), 90f.ToRadians()), 45f);
+            if (!Cameras.ContainsKey(volume)) Cameras[volume] = new Camera(new CameraData(screenSize, new Vector3(0, 30, 0), Quaternion.CreateFromAxisAngle(new Vector3(1, 0, 0), 90f.ToRadians()), 45f));
             return Cameras[volume];
         }
 
@@ -40,13 +41,20 @@ namespace UI
             set
             {
                 screenSize = value;
-                foreach (var camera in Cameras)
+
+                var volumes = Cameras.Keys.ToArray();
+                foreach (var volume in volumes)
                 {
-                    camera.Value.Resize(screenSize);
+                    var existing = Cameras[volume];
+                    Cameras[volume] = new Camera(existing.Data with { ScreenSize = value });
                 }
             }
         }
 
-        public Camera CurrentCamera => CameraFor(currentVolume);
+        public Camera CurrentCamera
+        {
+            get { return CameraFor(currentVolume); }
+            set { Cameras[currentVolume] = value; }
+        }
     }
 }

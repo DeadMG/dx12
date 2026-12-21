@@ -20,7 +20,7 @@ namespace Renderer.Scene.Tests
         {
             // The graph never looks inside these; they are passed through to the operations.
             Volume = new Volume { Map = null! },
-            Camera = new Camera(new ScreenSize(1920, 1080), Vector3.Zero, Quaternion.Identity, 90),
+            Camera = new Camera(new CameraData(new ScreenSize(1920, 1080), Vector3.Zero, Quaternion.Identity, 90)),
         };
 
         private static readonly DrawUIPass drawUI = new DrawUIPass { Drawer = new NullDrawer() };

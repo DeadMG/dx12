@@ -32,21 +32,21 @@ namespace Application
 
         public void Apply()
         {
-            var camera = uiState.CurrentCamera;
+            var cameraData = ModifyTracker.Track(uiState.CurrentCamera.Data);
             var time = inputWatch.MarkTime();
 
             while (mouseWheelEvents.TryDequeue(out var wheelEvent))
             {
-                var realLocation = Vector3.Transform(Vector3.Normalize(new Vector3(Project.Clip(wheelEvent.Position, uiState.ScreenSize), wheelEvent.Amount)), camera.Orientation);
+                var realLocation = Vector3.Transform(Vector3.Normalize(new Vector3(Project.Clip(wheelEvent.Position, uiState.ScreenSize), wheelEvent.Amount)), cameraData.Value.Orientation);
 
                 // Scale the amount depending on the camera Y
-                camera.Position += realLocation * camera.Position.Y * ZoomCameraSensitivity;
+                cameraData.Value = cameraData.Value with { Position = cameraData.Value.Position + (realLocation * cameraData.Value.Position.Y * ZoomCameraSensitivity) };
             }
 
-            if (IsKeyDown(Key.W)) { Pan(camera, time, new Vector3(0, 1, 0)); }
-            if (IsKeyDown(Key.S)) { Pan(camera, time, new Vector3(0, -1, 0)); }
-            if (IsKeyDown(Key.A)) { Pan(camera, time, new Vector3(-1, 0, 0)); }
-            if (IsKeyDown(Key.D)) { Pan(camera, time, new Vector3(1, 0, 0)); }
+            if (IsKeyDown(Key.W)) { cameraData.Value = Pan(cameraData.Value, time, new Vector3(0, 1, 0)); }
+            if (IsKeyDown(Key.S)) { cameraData.Value = Pan(cameraData.Value, time, new Vector3(0, -1, 0)); }
+            if (IsKeyDown(Key.A)) { cameraData.Value = Pan(cameraData.Value, time, new Vector3(-1, 0, 0)); }
+            if (IsKeyDown(Key.D)) { cameraData.Value = Pan(cameraData.Value, time, new Vector3(1, 0, 0)); }
 
             Octree<Unit>? octree = null;
             var mousePos = mouseMoveEvent.Read();
@@ -54,7 +54,7 @@ namespace Application
             {
                 octree = octree ?? new Octree<Unit>(uiState.CurrentVolume.Units, uiState.CurrentVolume.Map.Dimensions);
 
-                uiState.Hover = At(uiState.CurrentCamera, Ray.FromScreen(mousePos.Value, uiState.ScreenSize, uiState.CurrentCamera.InvViewProjection), octree);
+                uiState.Hover = At(uiState.CurrentCamera, Ray.FromScreen(mousePos.Value, uiState.ScreenSize, uiState.CurrentCamera.InverseViewProjection), octree);
             }
 
             var leftDown = leftMouseDownEvent.Read();
@@ -67,7 +67,7 @@ namespace Application
             {
                 octree = octree ?? new Octree<Unit>(uiState.CurrentVolume.Units, uiState.CurrentVolume.Map.Dimensions);
 
-                var frustum = Frustum.FromScreen(ScreenRectangle.FromPoints(mousePos.Value, leftDown.Value), uiState.ScreenSize, uiState.CurrentCamera.InvViewProjection);
+                var frustum = Frustum.FromScreen(ScreenRectangle.FromPoints(mousePos.Value, leftDown.Value), uiState.ScreenSize, uiState.CurrentCamera.InverseViewProjection);
                 uiState.Highlight.Clear();
                 octree.Intersect(uiState.Highlight, frustum);
                 uiState.SelectionBox = new ScreenRectangle { End = mousePos.Value, Start = leftDown.Value };
@@ -80,13 +80,13 @@ namespace Application
                 uiState.Highlight.Clear();
                 uiState.SelectionBox = null;
 
-                var frustum = Frustum.FromScreen(selection.Value, uiState.ScreenSize, uiState.CurrentCamera.InvViewProjection);
+                var frustum = Frustum.FromScreen(selection.Value, uiState.ScreenSize, uiState.CurrentCamera.InverseViewProjection);
                 uiState.Selection.Clear();
                 octree.Intersect(uiState.Selection, frustum);
 
                 if (selection.Value.End.Equals(selection.Value.Start) && uiState.Selection.Count > 1)
                 {
-                    var closest = uiState.Selection.MinBy(x => (x.Position - camera.Position).Length());
+                    var closest = uiState.Selection.MinBy(x => (x.Position - cameraData.Value.Position).Length());
                     uiState.Selection.Clear();
                     uiState.Selection.Add(closest);
                 }
@@ -94,7 +94,7 @@ namespace Application
 
             if (rightMouseDownEvent.TryConsume(out var rightMouseDown))
             {
-                var location = Ray.FromScreen(rightMouseDown.Value, uiState.ScreenSize, uiState.CurrentCamera.InvViewProjection);
+                var location = Ray.FromScreen(rightMouseDown.Value, uiState.ScreenSize, uiState.CurrentCamera.InverseViewProjection);
 
                 var order = new MoveOrder { Destination = location.AtY0() };
                 foreach (var unit in uiState.Selection)
@@ -106,11 +106,13 @@ namespace Application
                     unit.Orders.Enqueue(order);
                 }
             }
+
+            if (cameraData.Modified) uiState.CurrentCamera = new Camera(cameraData.Value);
         }
 
-        private void Pan(Camera camera, TimeSpan time, Vector3 vec)
+        private CameraData Pan(CameraData cameraData, TimeSpan time, Vector3 vec)
         {
-            camera.Position += Vector3.Transform(vec, camera.Orientation) * camera.Position.Y * PanCameraSensitivity * (float)time.TotalSeconds;
+            return cameraData with { Position = cameraData.Position + (Vector3.Transform(vec, cameraData.Orientation) * cameraData.Position.Y * PanCameraSensitivity * (float)time.TotalSeconds) };
         }
 
         public void OnKeyDown(Key key)
