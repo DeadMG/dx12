@@ -51,10 +51,12 @@ float3 performSample(RaytracingAccelerationStructure SceneBVH, float3 direction,
     return GetColour(newPayload).xyz;
 }
 
-float3 monteCarlo(RaytracingAccelerationStructure SceneBVH, StructuredBuffer<LightSource> allLights, uint16_t depth, float3 normal, float3 startPosition, inout uint seed)
+float3 monteCarlo(RaytracingAccelerationStructure SceneBVH, StructuredBuffer<LightSource> allLights, uint16_t depth, float3 normal, float3 startPosition, float3 existingColour, inout uint seed)
 {
     if (depth >= Settings.MaxBounces)
         return float3(0, 0, 0); // We can't afford to sample this further
+    if (all(existingColour == float3(0, 0, 0)))
+        return existingColour; // No point in sampling this further
     
     LightSource lights[numLights];
     MonteCarloSample samples[numSamples];
@@ -126,13 +128,13 @@ void ObjectRadiance(inout RadiancePayload payload, TriangleAttributes attrib)
         depthNormal.Depth = RayTCurrent() * dot(WorldRayDirection(), Settings.CameraForwards);
         DepthNormalTexture[index] = packDepthNormal(depthNormal);
         
-        float3 incomingLight = monteCarlo(ResourceDescriptorHeap[Settings.TLASIndex], ResourceDescriptorHeap[Settings.LightsIndex], depth, normal, startPosition, seed);
         RWTexture2D<float4> outputTexture = ResourceDescriptorHeap[Settings.OutputTextureIndex];
+        float3 incomingLight = monteCarlo(ResourceDescriptorHeap[Settings.TLASIndex], ResourceDescriptorHeap[Settings.LightsIndex], depth, normal, startPosition, t.Colour, seed);
         outputTexture[index] = float4(t.EmissionStrength * t.EmissionColour + incomingLight * t.Colour, 1);
     }
     else
     {
-        float3 incomingLight = monteCarlo(ResourceDescriptorHeap[Settings.TLASIndex], ResourceDescriptorHeap[Settings.LightsIndex], depth, normal, startPosition, seed);
+        float3 incomingLight = monteCarlo(ResourceDescriptorHeap[Settings.TLASIndex], ResourceDescriptorHeap[Settings.LightsIndex], depth, normal, startPosition, t.Colour, seed);
         Return(payload, float4(min(t.EmissionStrength * t.EmissionColour + incomingLight * t.Colour, float3(1, 1, 1)), 1));
     }
 }

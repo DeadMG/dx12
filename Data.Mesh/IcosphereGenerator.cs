@@ -88,7 +88,7 @@ namespace Data.Mesh
             }
 
             ILighting lighting = material.EmissionStrength > 0 
-                ? new SphericalLighting { EmissionColour = material.EmissionColour, EmissionStrength = material.EmissionStrength } 
+                ? new SphericalLighting { EmissionStrength = material.EmissionStrength } 
                 : new NoLighting();
 
             return Mesh.NewFromPoints($"Icosphere {subdivisions}", vertices.ToArray(), triangles.ToArray(), [material], lighting);
