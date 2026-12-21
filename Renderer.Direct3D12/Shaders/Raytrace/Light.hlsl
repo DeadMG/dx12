@@ -86,7 +86,7 @@ bool prepareLights(inout LightSource lights[numLights], StructuredBuffer<LightSo
     for (int i = 0; i < lightCount; i++)
     {
         LightSource light = allLights[i];
-        light.Power = distanceFactor(origin, light.Position);
+        light.Power = light.Power * distanceFactor(origin, light.Position);
         light.Power = max(light.Power * dot(normal, light.Position - origin), 0);
         addLight(light, lights);
     }
