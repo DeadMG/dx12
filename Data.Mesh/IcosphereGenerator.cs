@@ -87,7 +87,11 @@ namespace Data.Mesh
                 triangles = Subdivide(vertices, triangles);
             }
 
-            return Mesh.NewFromPoints($"Icosphere {subdivisions}", vertices.ToArray(), triangles.ToArray(), [material]);
+            ILighting lighting = material.EmissionStrength > 0 
+                ? new SphericalLighting { EmissionColour = material.EmissionColour, EmissionStrength = material.EmissionStrength } 
+                : new NoLighting();
+
+            return Mesh.NewFromPoints($"Icosphere {subdivisions}", vertices.ToArray(), triangles.ToArray(), [material], lighting);
         }
 
         private List<Triangle> Subdivide(List<Vector3> vertices, List<Triangle> triangles)

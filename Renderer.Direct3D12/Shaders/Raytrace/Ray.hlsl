@@ -11,11 +11,6 @@ struct TriangleAttributes
     float2 bary;
 };
 
-struct SphereAttributes
-{
-    float dummy;
-};
-
 float3 barrypolate(float3 barry, float3 in1, float3 in2, float3 in3)
 {
     return barry.x * in1 + barry.y * in2 + barry.z * in3;

@@ -84,7 +84,8 @@ namespace Application
                             EmissionColour = new RGB(0, 0.5f, 1),
                             Colour = new RGB(0, 0.5f, 1)
                         },
-                    ]),
+                    ],
+                    new NoLighting()),
                 Acceleration = 3,
                 MaxSpeed = 100,
                 TurnRate = (float)Math.PI / 2,
@@ -96,10 +97,7 @@ namespace Application
                 Objects = [
                     new PredefinedObject
                     {
-                        Geometry = new SphereGeometry 
-                        {
-                            Material = new Material { EmissionStrength = 1f, EmissionColour = RGB.From255(242, 241, 247), Colour = RGB.From255(153, 170, 240) },
-                        },
+                        Geometry = Mesh.Sphere(new Material { EmissionStrength = 1f, EmissionColour = RGB.From255(153, 170, 240), Colour = RGB.From255(0, 0, 0) }),
                         WorldMatrix = Matrix4x4.CreateScale(20) * Matrix4x4.CreateTranslation(new Vector3(-40, 0, 40)),
                         Name = "Blue sun",
                     }

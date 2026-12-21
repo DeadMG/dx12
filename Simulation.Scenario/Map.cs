@@ -26,7 +26,7 @@ namespace Simulation
     public struct PredefinedObject
     {
         public required Matrix4x4 WorldMatrix { get; init; }
-        public required IGeometry Geometry { get; init; }
+        public required Mesh Geometry { get; init; }
         public required string Name { get; init; }
     }
 

@@ -19,8 +19,6 @@ namespace Renderer.Direct3D12
         private readonly StateObjectProperties stateObjectProperties;
 
         private readonly Shaders.Raytrace.Hit.ObjectRadiance objectRadiance;
-        private readonly Shaders.Raytrace.Hit.SphereIntersection sphereIntersection;
-        private readonly Shaders.Raytrace.Hit.SphereRadiance sphereRadiance;
         private readonly Shaders.Raytrace.RayGen.Camera cameraShader;
         private readonly Shaders.Raytrace.Miss.RadianceMiss radianceMiss;
 
@@ -28,17 +26,15 @@ namespace Renderer.Direct3D12
         private readonly ScreenSizeDependent<ScreenSizeRaytraceResources> screenRaytraceResources;
 
         private int frameCount = 0;
-        private Camera previousCamera = null;
+        private Camera? previousCamera = null;
 
         public RaytracingVolumeRenderer(PermanentResources permanentResources, ScreenSize screenSize, Vortice.DXGI.Format renderTargetFormat)
         {
             objectRadiance = disposeTracker.Track(new Shaders.Raytrace.Hit.ObjectRadiance(permanentResources.Device));
-            sphereIntersection = disposeTracker.Track(new Shaders.Raytrace.Hit.SphereIntersection(permanentResources.Device));
-            sphereRadiance = disposeTracker.Track(new Shaders.Raytrace.Hit.SphereRadiance(permanentResources.Device));
             cameraShader = disposeTracker.Track(new Shaders.Raytrace.RayGen.Camera(permanentResources.Device));
             radianceMiss = disposeTracker.Track(new Shaders.Raytrace.Miss.RadianceMiss(permanentResources.Device));
 
-            objectStep = disposeTracker.Track(new Shaders.ObjectStep(maxRays, objectRadiance, sphereRadiance, sphereIntersection));
+            objectStep = disposeTracker.Track(new Shaders.ObjectStep(maxRays, objectRadiance));
 
             emptyGlobalSignature = disposeTracker.Track(permanentResources.Device.CreateRootSignature(new Vortice.Direct3D12.RootSignatureDescription1(Vortice.Direct3D12.RootSignatureFlags.ConstantBufferViewShaderResourceViewUnorderedAccessViewHeapDirectlyIndexed))).Name("Empty global signature");
 
@@ -62,7 +58,7 @@ namespace Renderer.Direct3D12
             screenRaytraceResources = disposeTracker.Track(new ScreenSizeDependent<ScreenSizeRaytraceResources>(screenSize, size => new ScreenSizeRaytraceResources(permanentResources.Device, size, renderTargetFormat)));
         }
 
-        private Shaders.ILibrary[] RaytracingShaders => [objectRadiance, sphereIntersection, sphereRadiance, radianceMiss, cameraShader];
+        private Shaders.ILibrary[] RaytracingShaders => [objectRadiance, radianceMiss, cameraShader];
 
         public void Render(FrameResources resources, Vortice.Direct3D12.ID3D12Resource renderTarget, Volume volume, Camera camera)
         {

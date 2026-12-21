@@ -22,7 +22,6 @@ namespace Renderer.Direct3D12
 
         public MapResourceCache MapResourceCache { get; } = new MapResourceCache();
         public MeshResourceCache MeshResourceCache { get; } = new MeshResourceCache();
-        public PrimitiveBlasCache PrimitiveBlasCache { get; } = new PrimitiveBlasCache();
 
         public Vortice.Direct3D12.ID3D12GraphicsCommandList7 CommandList => commandList;
         public BLASPool BLASPool => blasPool;
