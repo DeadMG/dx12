@@ -12,8 +12,7 @@ namespace Renderer.FrameGraph
 
         /// <summary>
         /// Every resource the graph uses, each listed once, in the order it is first used. This
-        /// includes the output, which the executor can assume is the back buffer. A resource that
-        /// is only accessed through its history is listed as the resource it is the history of.
+        /// includes the back buffer.
         /// </summary>
         public required IReadOnlyList<AnalyzedResource> Resources { get; init; }
 
@@ -33,8 +32,8 @@ namespace Renderer.FrameGraph
         public required IGraphResource Resource { get; init; }
 
         /// <summary>
-        /// True if any operation accesses the resource (or its history) as an unordered access
-        /// view, so the backend must create it with UAV access. Never true for the graph output.
+        /// True if any operation accesses the resource as an unordered access view, so the backend
+        /// must create it with UAV access. Never true for the graph output.
         /// </summary>
         public required bool IsUnorderedAccess { get; init; }
     }

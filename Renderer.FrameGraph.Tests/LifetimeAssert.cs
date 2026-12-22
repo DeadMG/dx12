@@ -10,11 +10,14 @@ namespace Renderer.FrameGraph.Tests
         /// <summary>
         /// Walks the instruction stream and checks that every resource is begun once, ended once,
         /// and that every barrier and execution only touches resources that are currently alive.
+        /// The back buffer belongs to the swap chain, so it is always alive.
         /// </summary>
         public static void ResourcesAreOnlyUsedWhileAlive(IReadOnlyList<IGraphInstruction> instructions)
         {
             var alive = new HashSet<IGraphResource>();
             var dead = new HashSet<IGraphResource>();
+
+            bool IsAlive(IGraphResource resource) => resource is BackBufferResource || alive.Contains(resource);
 
             foreach (var instruction in instructions)
             {
@@ -29,21 +32,21 @@ namespace Renderer.FrameGraph.Tests
                         dead.Add(end.Resource);
                         break;
                     case Barrier barrier:
-                        Assert.That(alive, Does.Contain(barrier.Resource), $"Barrier on {barrier.Resource.Key.Description} outside its lifetime");
+                        Assert.That(IsAlive(barrier.Resource), Is.True, $"Barrier on {barrier.Resource.Key.Description} outside its lifetime");
                         break;
                     case ExecuteOperation execute:
                         foreach (var access in execute.Operation.ResourceAccesses)
                         {
-                            Assert.That(alive, Does.Contain(access.Resource), $"{execute.Operation.Id} used {access.Resource.Key.Description} outside its lifetime");
+                            Assert.That(IsAlive(access.Resource), Is.True, $"{execute.Operation.Id} used {access.Resource.Key.Description} outside its lifetime");
                         }
                         break;
                     case Present present:
-                        Assert.That(alive, Does.Contain(present.Target), "Presented a resource that is not alive");
+                        Assert.That(IsAlive(present.Target), Is.True, "Presented a resource that is not alive");
                         break;
                 }
             }
 
-            Assert.That(alive, Is.Empty, "Every resource must be ended by the end of the frame");
+            Assert.That(alive, Is.Empty, "Every resource the graph creates must be ended by the end of the frame");
         }
     }
 }

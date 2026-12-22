@@ -15,14 +15,12 @@ namespace Renderer.Direct3D12
     {
         private readonly Vortice.Direct3D12.ID3D12CommandQueue directQueue;
         private readonly Vortice.DXGI.IDXGISwapChain swapChain;
-        private readonly Vortice.Direct3D12.ID3D12Device10 device;
         private readonly Vortice.DXGI.Format backBufferFormat;
         private readonly UIRenderer renderer;
         private readonly RaytracingVolumeRenderer volumeRenderer;
 
-        public GraphExecutor(Vortice.Direct3D12.ID3D12Device10 device, Vortice.DXGI.Format backBufferFormat, Vortice.Direct3D12.ID3D12CommandQueue directQueue, Vortice.DXGI.IDXGISwapChain swapChain, UIRenderer renderer, RaytracingVolumeRenderer volumeRenderer)
+        public GraphExecutor(Vortice.DXGI.Format backBufferFormat, Vortice.Direct3D12.ID3D12CommandQueue directQueue, Vortice.DXGI.IDXGISwapChain swapChain, UIRenderer renderer, RaytracingVolumeRenderer volumeRenderer)
         {
-            this.device = device;
             this.backBufferFormat = backBufferFormat;
             this.directQueue = directQueue;
             this.swapChain = swapChain;
@@ -45,7 +43,7 @@ namespace Renderer.Direct3D12
 
             foreach (var instruction in instructions)
             {
-                instruction!.Execute(context);
+                instruction.Execute(context);
             }
         }
 

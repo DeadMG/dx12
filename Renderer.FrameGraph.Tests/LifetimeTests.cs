@@ -142,13 +142,15 @@ namespace Renderer.FrameGraph.Tests
         }
 
         [Test]
-        public void Output_BeginsLikeAnyOtherResource()
+        public void Output_TransitionsFromUndefinedInsteadOfBeginning()
         {
             var draw = Op("Draw", GraphSyncType.RenderTarget, Write(output, ResourceAccessType.RenderTarget));
 
             var instructions = Analyze(output, draw);
 
-            Assert.That(Describe(instructions)[0], Is.EqualTo("Begin BackBuffer as RenderTarget"));
+            Assert.That(Describe(instructions)[0], Is.EqualTo("Barrier BackBuffer: None[None] -> RenderTarget[RenderTarget]"));
+            Assert.That(instructions.OfType<BeginResourceLifetime>(), Is.Empty);
+            Assert.That(instructions.OfType<EndResourceLifetime>(), Is.Empty);
         }
 
         [Test]

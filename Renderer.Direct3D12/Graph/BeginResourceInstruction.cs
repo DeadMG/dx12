@@ -30,7 +30,7 @@ namespace Renderer.Direct3D12.Graph
                     null,
                     null,
                     null
-                    ));
+                    ).Name(begin.Resource.Key.Description));
                 return;
             }
 

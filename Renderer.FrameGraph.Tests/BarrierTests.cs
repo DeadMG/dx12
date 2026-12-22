@@ -241,7 +241,7 @@ namespace Renderer.FrameGraph.Tests
                 "Begin B as UnorderedAccessView",
                 "Execute Write B",
                 "Barrier A: UnorderedAccessView[Raytrace] -> CopySource[Copy]",
-                "Begin BackBuffer as CopyDestination",
+                "Barrier BackBuffer: None[None] -> CopyDestination[Copy]",
                 "Execute Read A",
                 "End A",
                 "Barrier B: UnorderedAccessView[Raytrace] -> UnorderedAccessView[RenderTarget]",
@@ -250,7 +250,6 @@ namespace Renderer.FrameGraph.Tests
                 "End B",
                 "Barrier BackBuffer: RenderTarget[RenderTarget] -> Present[Present]",
                 "Present BackBuffer",
-                "End BackBuffer",
             }));
         }
 
@@ -350,11 +349,10 @@ namespace Renderer.FrameGraph.Tests
 
             Assert.That(Describe(instructions), Is.EqualTo(new[]
             {
-                "Begin BackBuffer as RenderTarget",
+                "Barrier BackBuffer: None[None] -> RenderTarget[RenderTarget]",
                 "Execute Draw",
                 "Barrier BackBuffer: RenderTarget[RenderTarget] -> Present[Present]",
                 "Present BackBuffer",
-                "End BackBuffer",
             }));
         }
 
@@ -370,6 +368,7 @@ namespace Renderer.FrameGraph.Tests
 
             Assert.That(Describe(instructions.BarriersFor(output)), Is.EqualTo(new[]
             {
+                "Barrier BackBuffer: None[None] -> CopyDestination[Copy]",
                 "Barrier BackBuffer: CopyDestination[Copy] -> Present[Present]",
             }));
         }
@@ -398,21 +397,21 @@ namespace Renderer.FrameGraph.Tests
 
             Assert.That(Describe(instructions.BarriersFor(output)), Is.EqualTo(new[]
             {
+                "Barrier BackBuffer: None[None] -> RenderTarget[RenderTarget]",
                 "Barrier BackBuffer: RenderTarget[RenderTarget] -> Present[Present]",
             }));
-            Assert.That(instructions.IndexOf(instructions.BarriersFor(output).Single()), Is.LessThan(instructions.IndexOfExecute(toPresent)));
+            Assert.That(instructions.IndexOf(instructions.BarriersFor(output).Last()), Is.LessThan(instructions.IndexOfExecute(toPresent)));
         }
 
         [Test]
-        public void PresentIsTheLastOperationBeforeTheOutputIsReleased()
+        public void PresentIsTheLastInstruction()
         {
             var output = BackBuffer();
             var draw = Op("Draw", GraphSyncType.RenderTarget, Write(output, ResourceAccessType.RenderTarget));
 
             var instructions = Analyze(output, draw);
 
-            Assert.That(instructions[^2], Is.InstanceOf<Present>().With.Property(nameof(Instructions.Present.Target)).SameAs(output));
-            Assert.That(instructions[^1], Is.InstanceOf<EndResourceLifetime>().With.Property(nameof(EndResourceLifetime.Resource)).SameAs(output));
+            Assert.That(instructions[^1], Is.InstanceOf<Present>().With.Property(nameof(Instructions.Present.Target)).SameAs(output));
         }
     }
 }
