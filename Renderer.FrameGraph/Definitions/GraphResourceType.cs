@@ -4,10 +4,6 @@
     {
     }
 
-    public class ASGraphResourceType : IGraphResourceType
-    {
-    }
-
     public class TextureResourceType : IGraphResourceType
     {
         public required TextureFormat Format { get; init; }

@@ -13,8 +13,8 @@ namespace Renderer.FrameGraph.Tests
         [Test]
         public void OutputMustBeATexture()
         {
-            var output = AccelerationStructure("Not a texture");
-            var write = Op("Write", BuildAS, Write(output, RaytracingAccelerationStructure));
+            var output = NonTexture("Not a texture");
+            var write = Op("Write", GraphSyncType.RenderTarget, Write(output, ResourceAccessType.RenderTarget));
 
             Assert.That(() => Analyze(output, write), Throws.InvalidOperationException);
         }

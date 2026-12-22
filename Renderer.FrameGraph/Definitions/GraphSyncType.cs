@@ -5,7 +5,6 @@
         Copy,
         Raytrace,
         RenderTarget,
-        BuildAS,
         Present,
     }
 }

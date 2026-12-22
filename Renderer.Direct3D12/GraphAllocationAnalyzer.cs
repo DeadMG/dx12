@@ -23,7 +23,7 @@ namespace Renderer.Direct3D12
             var backbuffer = graphAnalysis.Instructions.OfType<Present>().Single().Target;
 
             var elements = graphAnalysis.Resources
-                .Where(x => x.Resource != backbuffer && x.Resource.Type is not ASGraphResourceType)
+                .Where(x => x.Resource != backbuffer)
                 .Select(x => new
                 {
                     Resource = x.Resource,

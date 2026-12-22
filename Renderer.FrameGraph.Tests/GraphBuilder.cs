@@ -28,6 +28,11 @@ namespace Renderer.FrameGraph.Tests
         public override string ToString() => Id;
     }
 
+    /// <summary>A resource type that isn't a texture. The graph has no real one, so it only exists for tests.</summary>
+    public class NonTextureResourceType : IGraphResourceType
+    {
+    }
+
     public static class GraphBuilder
     {
         public static GraphResource BackBuffer(string name = "BackBuffer") => new GraphResource
@@ -42,10 +47,10 @@ namespace Renderer.FrameGraph.Tests
             Type = new TextureResourceType { Format = format, Dimensions = new BackBufferDimension() },
         };
 
-        public static GraphResource AccelerationStructure(string name) => new GraphResource
+        public static GraphResource NonTexture(string name) => new GraphResource
         {
             Key = new GraphResourceKey { Description = name, Id = Guid.NewGuid() },
-            Type = new ASGraphResourceType(),
+            Type = new NonTextureResourceType(),
         };
 
         public static ResourceAccess Write(IGraphResource resource, ResourceAccessType type) =>

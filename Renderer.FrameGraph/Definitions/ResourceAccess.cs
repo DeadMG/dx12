@@ -9,7 +9,6 @@
 
     public enum ResourceAccessType
     {
-        RaytracingAccelerationStructure,
         CopySource,
         CopyDestination,
         RenderTarget,

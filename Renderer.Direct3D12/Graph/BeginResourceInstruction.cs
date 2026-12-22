@@ -20,8 +20,6 @@ namespace Renderer.Direct3D12.Graph
 
         public void Execute(GraphExecutionContext context)
         {
-            if (begin.Resource.Type is ASGraphResourceType) return; // These resources have their own dedicated create instruction.
-
             if (begin.Resource.Type is TextureResourceType texture)
             {
                 context.GraphResourceMapping[begin.Resource] = context.Resources.DisposeOnFrameEnd(context.Resources.Permanent.Device.CreateCommittedResource3<Vortice.Direct3D12.ID3D12Resource>(

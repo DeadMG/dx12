@@ -34,15 +34,15 @@ namespace Renderer.FrameGraph.Tests
         {
             var a = Texture("A");
             var b = Texture("B");
-            var tlas = AccelerationStructure("TLAS");
-            var build = Op("Build", BuildAS, Write(tlas, RaytracingAccelerationStructure));
-            var trace = Op("Trace", Raytrace, Read(tlas, RaytracingAccelerationStructure), Write(b, UnorderedAccessView), Write(a, UnorderedAccessView));
+            var c = Texture("C");
+            var writeC = Op("Write C", Raytrace, Write(c, UnorderedAccessView));
+            var trace = Op("Trace", Raytrace, Read(c, UnorderedAccessView), Write(b, UnorderedAccessView), Write(a, UnorderedAccessView));
             var copyA = Op("Copy A", Copy, Read(a, CopySource), Write(output, CopyDestination));
             var readBoth = Op("Read both", Copy, Read(a, CopySource), Read(b, UnorderedAccessView));
 
-            var analysis = AnalyzeGraph(output, build, trace, copyA, readBoth);
+            var analysis = AnalyzeGraph(output, writeC, trace, copyA, readBoth);
 
-            Assert.That(analysis.Resources.Select(r => r.Resource), Is.EqualTo(new[] { tlas, b, a, output }));
+            Assert.That(analysis.Resources.Select(r => r.Resource), Is.EqualTo(new[] { c, b, a, output }));
         }
 
         [Test]
@@ -80,18 +80,6 @@ namespace Renderer.FrameGraph.Tests
 
             Assert.That(analysis.IsUnorderedAccess(texture), Is.False);
             Assert.That(analysis.IsUnorderedAccess(output), Is.False);
-        }
-
-        [Test]
-        public void AccelerationStructure_IsNotUnorderedAccess()
-        {
-            var tlas = AccelerationStructure("TLAS");
-            var build = Op("Build", BuildAS, Write(tlas, RaytracingAccelerationStructure));
-            var trace = Op("Trace", Raytrace, Read(tlas, RaytracingAccelerationStructure), Write(Texture("Colour"), UnorderedAccessView));
-
-            var analysis = AnalyzeGraph(output, build, trace, writeOutput);
-
-            Assert.That(analysis.IsUnorderedAccess(tlas), Is.False);
         }
 
         [Test]

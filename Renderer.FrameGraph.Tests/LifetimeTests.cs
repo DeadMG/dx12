@@ -185,13 +185,13 @@ namespace Renderer.FrameGraph.Tests
         [Test]
         public void ResourceIsNeverUsedOutsideItsLifetime()
         {
-            var tlas = AccelerationStructure("TLAS");
+            var depth = Texture("Depth");
             var colour = Texture("Colour", TextureFormat.BackBufferFormat);
             var albedo = Texture("Albedo");
             var ops = new IGraphOperation[]
             {
-                Op("Build", BuildAS, Write(tlas, RaytracingAccelerationStructure)),
-                Op("Trace", Raytrace, Read(tlas, RaytracingAccelerationStructure), Write(colour, UnorderedAccessView), Write(albedo, UnorderedAccessView)),
+                Op("Depth", GraphSyncType.RenderTarget, Write(depth, ResourceAccessType.RenderTarget)),
+                Op("Trace", Raytrace, Read(depth, UnorderedAccessView), Write(colour, UnorderedAccessView), Write(albedo, UnorderedAccessView)),
                 Op("Shade", Raytrace, Read(albedo, UnorderedAccessView), ReadWrite(colour, UnorderedAccessView)),
                 Op("Copy", Copy, Read(colour, CopySource), Write(output, CopyDestination)),
                 Op("UI", GraphSyncType.RenderTarget, ReadWrite(output, ResourceAccessType.RenderTarget)),
