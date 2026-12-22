@@ -42,7 +42,7 @@ namespace Renderer.Direct3D12.Shaders
             disposeTracker.Dispose();
         }
 
-        public IEnumerable<Vortice.Direct3D12.RaytracingInstanceDescription> PrepareRaytracing(Camera camera, Volume volume, uint tlasIndex, FrameResources resources, ShaderBindingTable table, Vortice.Direct3D12.ID3D12Resource outputTexture, Vortice.Direct3D12.ID3D12Resource depthNormal, Vortice.Direct3D12.ID3D12Resource albedo)
+        public IEnumerable<Vortice.Direct3D12.RaytracingInstanceDescription> PrepareRaytracing(Camera camera, Volume volume, uint tlasIndex, FrameResources resources, ShaderBindingTable table, RaytraceOutputs outputs)
         {
             var lights = volume.Units.Select(u => LightSource(u.Blueprint.Mesh, u.WorldMatrix, resources))
                 .Concat(volume.Map.Objects.Select(o => LightSource(o.Geometry, o.WorldMatrix, resources)))
@@ -57,7 +57,7 @@ namespace Renderer.Direct3D12.Shaders
                 .Select(u => new InstanceDescription
                 {
                     BLAS = GetBLAS(u.Blueprint.Name, u.Blueprint.Mesh, resources),
-                    HitGroup = PrepareMeshHitGroup(camera, table, lightIndex, tlasIndex, albedo, depthNormal, outputTexture, volume.Map.AmbientLightLevel, u.Blueprint.Mesh, resources),
+                    HitGroup = PrepareMeshHitGroup(camera, table, lightIndex, tlasIndex, outputs, volume.Map.AmbientLightLevel, u.Blueprint.Mesh, resources),
                     Transform = u.WorldMatrix
                 });
 
@@ -65,7 +65,7 @@ namespace Renderer.Direct3D12.Shaders
                 .Select(o => new InstanceDescription
                 {
                     BLAS = GetBLAS(o.Name, o.Geometry, resources),
-                    HitGroup = PrepareMeshHitGroup(camera, table, lightIndex, tlasIndex, albedo, depthNormal, outputTexture, volume.Map.AmbientLightLevel, o.Geometry, resources),
+                    HitGroup = PrepareMeshHitGroup(camera, table, lightIndex, tlasIndex, outputs, volume.Map.AmbientLightLevel, o.Geometry, resources),
                     Transform = o.WorldMatrix
                 });
 
@@ -82,7 +82,7 @@ namespace Renderer.Direct3D12.Shaders
                 });
         }
 
-        private int PrepareMeshHitGroup(Camera camera, ShaderBindingTable shaderTable, uint lightIndex, uint tlasIndex, Vortice.Direct3D12.ID3D12Resource albedo, Vortice.Direct3D12.ID3D12Resource depthNormal, Vortice.Direct3D12.ID3D12Resource outputTexture, float ambientLight, Mesh mesh, FrameResources resources)
+        private int PrepareMeshHitGroup(Camera camera, ShaderBindingTable shaderTable, uint lightIndex, uint tlasIndex, RaytraceOutputs outputs, float ambientLight, Mesh mesh, FrameResources resources)
         {
             var meshData = resources.Permanent.MeshResourceCache.Load(mesh, resources);
 
@@ -94,9 +94,9 @@ namespace Renderer.Direct3D12.Shaders
                 LightsIndex = lightIndex,
                 TLASIndex = tlasIndex,
                 TrianglesIndex = resources.HeapAccumulator.AddStructuredBuffer(meshData.Triangles),
-                AlbedoTextureIndex = resources.HeapAccumulator.Add2DUAV(albedo),
-                OutputTextureIndex = resources.HeapAccumulator.Add2DUAV(outputTexture),
-                DepthNormalDataTextureIndex = resources.HeapAccumulator.Add2DUAV(depthNormal),
+                AlbedoTextureIndex = outputs.AlbedoIndex,
+                OutputTextureIndex = outputs.ColourIndex,
+                DepthNormalDataTextureIndex = outputs.DepthNormalIndex,
                 CameraForwards = camera.TargetDirection,
             }.GetBytes();
 

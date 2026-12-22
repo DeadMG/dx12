@@ -26,9 +26,8 @@ namespace Renderer.Direct3D12
         private readonly Shaders.ObjectStep objectStep;
 
         private int frameCount = 0;
-        private Camera? previousCamera = null;
 
-        public RaytracingVolumeRenderer(PermanentResources permanentResources, ScreenSize screenSize, Vortice.DXGI.Format renderTargetFormat)
+        public RaytracingVolumeRenderer(PermanentResources permanentResources)
         {
             objectRadiance = disposeTracker.Track(new Shaders.Raytrace.Hit.ObjectRadiance(permanentResources.Device));
             cameraShader = disposeTracker.Track(new Shaders.Raytrace.RayGen.Camera(permanentResources.Device));
@@ -61,22 +60,26 @@ namespace Renderer.Direct3D12
 
         public void Render(GraphExecutionContext context, RaytraceOperation operation)
         {
-            var albedo = context.GraphResourceMapping[operation.OutputAlbedo];
-            var output = context.GraphResourceMapping[operation.OutputColour];
-            var depthNormal = context.GraphResourceMapping[operation.OutputDepthNormal];
+            var heap = context.Resources.HeapAccumulator;
+            var outputs = new RaytraceOutputs
+            {
+                AlbedoIndex = heap.Add2DUAV(context.GraphResourceMapping[operation.OutputAlbedo]),
+                ColourIndex = heap.Add2DUAV(context.GraphResourceMapping[operation.OutputColour]),
+                DepthNormalIndex = heap.Add2DUAV(context.GraphResourceMapping[operation.OutputDepthNormal]),
+            };
 
             var shaderTable = new ShaderBindingTable(stateObjectProperties);
             var commandList = context.Resources.Permanent.CommandList;
 
-            var tlasReservation = context.Resources.HeapAccumulator.ReserveRaytracingStructure();
+            var tlasReservation = heap.ReserveRaytracingStructure();
                 
             AddRayGen(shaderTable, operation.Camera, tlasReservation.Offset);
-            AddMissShader(operation.Volume, operation.Camera, shaderTable, albedo, output, depthNormal, context.Resources);
-            var instanceDescriptions = objectStep.PrepareRaytracing(operation.Camera, operation.Volume, tlasReservation.Offset, context.Resources, shaderTable, output, depthNormal, albedo).ToArray();
+            AddMissShader(operation.Volume, operation.Camera, shaderTable, outputs, context.Resources);
+            var instanceDescriptions = objectStep.PrepareRaytracing(operation.Camera, operation.Volume, tlasReservation.Offset, context.Resources, shaderTable, outputs).ToArray();
             
             tlasReservation.Commit(CreateTLAS(context.Resources, instanceDescriptions));
             
-            commandList.SetDescriptorHeaps(context.Resources.HeapAccumulator.GetHeaps());
+            commandList.SetDescriptorHeaps(heap.GetHeaps());
             commandList.SetComputeRootSignature(emptyGlobalSignature);
             commandList.SetPipelineState1(state);
             
@@ -87,7 +90,6 @@ namespace Renderer.Direct3D12
             commandList.DispatchRays(dispatchDesc);
 
             frameCount++;
-            previousCamera = operation.Camera;
         }
 
         private void AddRayGen(ShaderBindingTable shaderTable, Camera camera, uint tlas)
@@ -106,14 +108,14 @@ namespace Renderer.Direct3D12
             }.GetBytes());
         }
 
-        private void AddMissShader(Volume volume, Camera camera, ShaderBindingTable shaderTable, Vortice.Direct3D12.ID3D12Resource albedo, Vortice.Direct3D12.ID3D12Resource outputTexture, Vortice.Direct3D12.ID3D12Resource depthNormal, FrameResources resources)
+        private void AddMissShader(Volume volume, Camera camera, ShaderBindingTable shaderTable, RaytraceOutputs outputs, FrameResources resources)
         {
             var mapData = resources.Permanent.MapResourceCache.Get(volume.Map, resources);
 
             var parameters = new Shaders.Data.StarfieldParameters
             {
-                AlbedoTextureIndex = resources.HeapAccumulator.Add2DUAV(albedo),
-                OutputTextureIndex = resources.HeapAccumulator.Add2DUAV(outputTexture),
+                AlbedoTextureIndex = outputs.AlbedoIndex,
+                OutputTextureIndex = outputs.ColourIndex,
                 NoiseScale = volume.Map.StarfieldNoiseScale,
                 NoiseCutoff = volume.Map.StarfieldNoiseCutoff,
                 TemperatureScale = volume.Map.StarfieldTemperatureScale,
@@ -121,7 +123,7 @@ namespace Renderer.Direct3D12
                 Seed = mapData.Seed,
                 AmbientLight = volume.Map.AmbientLightLevel,
                 CategoryIndex = resources.HeapAccumulator.AddStructuredBuffer(mapData.Categories),
-                DepthNormalDataTextureIndex = resources.HeapAccumulator.Add2DUAV(depthNormal),
+                DepthNormalDataTextureIndex = outputs.DepthNormalIndex,
                 MaxDepth = camera.FarPlane,
             };
 

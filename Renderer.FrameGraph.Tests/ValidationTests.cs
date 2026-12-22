@@ -1,6 +1,5 @@
 using NUnit.Framework;
 using Renderer.FrameGraph.Definitions;
-using System;
 using static Renderer.FrameGraph.Definitions.GraphSyncType;
 using static Renderer.FrameGraph.Definitions.ResourceAccessType;
 using static Renderer.FrameGraph.Tests.GraphBuilder;

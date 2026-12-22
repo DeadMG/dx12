@@ -35,11 +35,10 @@ namespace Renderer.Scene.Tests
 
             Assert.That(Describe(instructions), Is.EqualTo(new[]
             {
-                "Begin Back buffer texture as RenderTarget",
+                "Barrier BackBuffer: None[None] -> RenderTarget[RenderTarget]",
                 "Execute Clear backbuffer",
-                "Barrier Back buffer texture: RenderTarget[RenderTarget] -> Present[Present]",
-                "Present Back buffer texture",
-                "End Back buffer texture",
+                "Barrier BackBuffer: RenderTarget[RenderTarget] -> Present[Present]",
+                "Present BackBuffer",
             }));
         }
 
@@ -50,13 +49,12 @@ namespace Renderer.Scene.Tests
 
             Assert.That(Describe(instructions), Is.EqualTo(new[]
             {
-                "Begin Back buffer texture as RenderTarget",
+                "Barrier BackBuffer: None[None] -> RenderTarget[RenderTarget]",
                 "Execute Clear backbuffer",
-                "Barrier Back buffer texture: RenderTarget[RenderTarget] -> RenderTarget[RenderTarget]",
+                "Barrier BackBuffer: RenderTarget[RenderTarget] -> RenderTarget[RenderTarget]",
                 "Execute Raster UI",
-                "Barrier Back buffer texture: RenderTarget[RenderTarget] -> Present[Present]",
-                "Present Back buffer texture",
-                "End Back buffer texture",
+                "Barrier BackBuffer: RenderTarget[RenderTarget] -> Present[Present]",
+                "Present BackBuffer",
             }));
         }
 
@@ -73,13 +71,12 @@ namespace Renderer.Scene.Tests
                 "Execute Raytrace objects",
                 "End Depth normal",
                 "End Raytrace albedo",
-                "Begin Back buffer texture as CopyDestination",
+                "Barrier BackBuffer: None[None] -> CopyDestination[Copy]",
                 "Barrier Raytrace colour: UnorderedAccessView[Raytrace] -> CopySource[Copy]",
                 "Execute Copy raytrace output",
                 "End Raytrace colour",
-                "Barrier Back buffer texture: CopyDestination[Copy] -> Present[Present]",
-                "Present Back buffer texture",
-                "End Back buffer texture",
+                "Barrier BackBuffer: CopyDestination[Copy] -> Present[Present]",
+                "Present BackBuffer",
             }));
         }
 
@@ -96,15 +93,14 @@ namespace Renderer.Scene.Tests
                 "Execute Raytrace objects",
                 "End Depth normal",
                 "End Raytrace albedo",
-                "Begin Back buffer texture as CopyDestination",
+                "Barrier BackBuffer: None[None] -> CopyDestination[Copy]",
                 "Barrier Raytrace colour: UnorderedAccessView[Raytrace] -> CopySource[Copy]",
                 "Execute Copy raytrace output",
                 "End Raytrace colour",
-                "Barrier Back buffer texture: CopyDestination[Copy] -> RenderTarget[RenderTarget]",
+                "Barrier BackBuffer: CopyDestination[Copy] -> RenderTarget[RenderTarget]",
                 "Execute Raster UI",
-                "Barrier Back buffer texture: RenderTarget[RenderTarget] -> Present[Present]",
-                "Present Back buffer texture",
-                "End Back buffer texture",
+                "Barrier BackBuffer: RenderTarget[RenderTarget] -> Present[Present]",
+                "Present BackBuffer",
             }));
         }
 

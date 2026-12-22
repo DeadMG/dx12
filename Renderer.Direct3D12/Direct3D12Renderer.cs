@@ -26,6 +26,7 @@ namespace Renderer.Direct3D12
         private readonly RaytracingVolumeRenderer raytraceVolumeRenderer;
         private readonly PermanentResources permanentResources;
         private readonly UIRenderer uIRenderer;
+        private readonly GraphExecutor graphExecutor;
 
         private BackBuffers backBuffers;
 
@@ -123,8 +124,9 @@ namespace Renderer.Direct3D12
             frameTracker = disposeTracker.Track(new FrameTracker(permanentResources, directCommandQueue, fence));
             backBuffers = new BackBuffers(swapChain);
       
-            raytraceVolumeRenderer = disposeTracker.Track(new RaytracingVolumeRenderer(permanentResources, size, swapChain.Description1.Format));
+            raytraceVolumeRenderer = disposeTracker.Track(new RaytracingVolumeRenderer(permanentResources));
             uIRenderer = disposeTracker.Track(new UIRenderer(permanentResources, swapChain.Description1.Format));
+            graphExecutor = new GraphExecutor(swapChain.Description1.Format, directCommandQueue, swapChain, uIRenderer, raytraceVolumeRenderer);
         }
 
         public void Resize(ScreenSize size)
@@ -141,7 +143,6 @@ namespace Renderer.Direct3D12
 
         public Task Render(ScreenSize size, FramePasses passes)
         {
-
             return Task.Run(async () =>
             {
                 try
@@ -155,8 +156,7 @@ namespace Renderer.Direct3D12
                         var graph = new FrameGraphCalculator().GetFrameGraph(passes);
                         var analysis = new FrameGraphAnalyzer().Analyze(graph);
 
-                        new GraphExecutor(device, swapChain.Description1.Format, directCommandQueue, swapChain, uIRenderer, raytraceVolumeRenderer)
-                            .Execute(currentBuffer, size, frameLease.Resources, analysis);
+                        graphExecutor.Execute(currentBuffer, size, frameLease.Resources, analysis);
                     }
 
                     await frameTracker.Wait().AsTask();

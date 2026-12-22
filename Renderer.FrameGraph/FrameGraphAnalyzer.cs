@@ -10,25 +10,18 @@ namespace Renderer.FrameGraph
     {
         public FrameGraphAnalysis Analyze(Graph graph)
         {
-            if (!(graph.Output.Type is TextureResourceType outputTextureType)) throw new InvalidOperationException("The frame graph must produce a Texture output");
-            if (outputTextureType.Format != TextureFormat.BackBufferFormat) throw new InvalidOperationException("The frame graph must produce a texture of BackBuffer format");
-            if (!(outputTextureType.Dimensions is BackBufferDimension)) throw new InvalidOperationException("The frame graph must produce a texture of BackBuffer size");
-
             var instructions = new List<IGraphInstruction>();
             var lifetimes = new Dictionary<IGraphResource, ResourceLifetime>();
 
             // Every distinct resource, in the order it is first used.
-            var resources = new List<GraphResource>();
+            var resources = new List<IGraphResource>();
             var unorderedAccessResources = new HashSet<IGraphResource>();
 
             foreach (var op in graph.Operations)
             {
                 foreach (var access in op.ResourceAccesses)
                 {
-                    var physical = access.Resource as GraphResource;
-                    if (physical == null) continue;
-
-                    if (!resources.Contains(physical)) resources.Add(physical);
+                    if (!resources.Contains(access.Resource)) resources.Add(access.Resource);
 
                     if (access.Type == ResourceAccessType.UnorderedAccessView)
                     {
@@ -56,27 +49,26 @@ namespace Renderer.FrameGraph
                 }
             }
 
+            // Reading before writing was rejected above, so any use means that it was written.
+            if (!lifetimes.ContainsKey(graph.Output)) throw new InvalidOperationException($"Graph output {graph.Output.Key.Description} is never written.");
+
             var resourceStates = new Dictionary<IGraphResource, ResourceTracking>();
 
+            // The back buffer already exists, so it has no begin or end, and its first use needs a barrier.
             resourceStates[graph.Output] = new ResourceTracking
             {
                 CurrentResourceType = ResourceAccessType.None,
                 LastWriteType = GraphSyncType.None,
             };
 
-            lifetimes[graph.Output] = new ResourceLifetime { Begin = null, End = null };
-
             foreach (var op in graph.Operations)
             {
                 foreach (var access in op.ResourceAccesses)
                 {
-                    if (lifetimes[access.Resource].Begin == op)
+                    if (access.Resource is GraphResource created && lifetimes[created].Begin == op)
                     {
                         // No barrier needed; resource should be created in the required state.
-                        if (access.Resource is GraphResource currentFrameResource)
-                        {
-                            instructions.Add(new BeginResourceLifetime { Access = access.Type, Resource = currentFrameResource });
-                        }
+                        instructions.Add(new BeginResourceLifetime { Access = access.Type, Resource = created });
 
                         resourceStates[access.Resource] = new ResourceTracking
                         {
@@ -142,18 +134,14 @@ namespace Renderer.FrameGraph
 
                 foreach (var access in op.ResourceAccesses)
                 {
-                    if (!(access.Resource is GraphResource currentFrameResource)) continue;
-
-                    if (lifetimes[access.Resource].End == op && access.Resource != graph.Output)
+                    if (access.Resource is GraphResource created && lifetimes[created].End == op)
                     {
-                        instructions.Add(new EndResourceLifetime { Resource = currentFrameResource });
+                        instructions.Add(new EndResourceLifetime { Resource = created });
                     }
                 }
             }
 
             // Barrier the backbuffer into Present state
-            if (!resourceStates.ContainsKey(graph.Output)) throw new InvalidOperationException($"Graph output {graph.Output.Key.Description} is never written.");
-
             var backBufferState = resourceStates[graph.Output];
             if (backBufferState.CurrentResourceType != ResourceAccessType.Present || !backBufferState.ValidReadTypes.Contains(GraphSyncType.Present))
             {
@@ -190,8 +178,8 @@ namespace Renderer.FrameGraph
 
         private class ResourceLifetime
         {
-            public required IGraphOperation? Begin { get; init; }
-            public required IGraphOperation? End { get; set; }
+            public required IGraphOperation Begin { get; init; }
+            public required IGraphOperation End { get; set; }
         }
     }
 }
