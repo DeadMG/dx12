@@ -1,13 +1,21 @@
-﻿using Vortice.Direct3D12;
+﻿using Renderer.FrameGraph.Definitions.Operations;
 
 namespace Renderer.Direct3D12.Graph
 {
-    public class CopyInstruction : ID3D12GraphInstruction
+    internal class CopyInstruction : ID3D12GraphInstruction
     {
-        public void Execute()
+        private readonly CopyOperation copy;
+
+        public CopyInstruction(CopyOperation copy)
         {
+            this.copy = copy;
         }
 
-        public ResourceDescription1[] GetResources() => [];
+        public void Execute(GraphExecutionContext context)
+        {
+            context.Resources.Permanent.CommandList.CopyResource(
+                context.GraphResourceMapping[copy.Destination],
+                context.GraphResourceMapping[copy.Source]);
+        }
     }
 }

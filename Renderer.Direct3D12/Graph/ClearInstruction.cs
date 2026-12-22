@@ -1,13 +1,21 @@
-﻿using Vortice.Direct3D12;
+﻿using Renderer.Scene.Operations;
 
 namespace Renderer.Direct3D12.Graph
 {
-    public class ClearInstruction : ID3D12GraphInstruction
+    internal class ClearInstruction : ID3D12GraphInstruction
     {
-        public void Execute()
+        private readonly ClearOperation clear;
+
+        public ClearInstruction(ClearOperation clear)
         {
+            this.clear = clear;
         }
 
-        public ResourceDescription1[] GetResources() => [];
+        public void Execute(GraphExecutionContext context)
+        {
+            context.Resources.Permanent.CommandList.ClearRenderTargetView(
+                context.Resources.HeapAccumulator.AddRenderTargetView(context.GraphResourceMapping[clear.Target]), 
+                clear.ClearColour.AsColour4());
+        }
     }
 }
