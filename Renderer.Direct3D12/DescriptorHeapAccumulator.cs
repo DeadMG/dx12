@@ -87,7 +87,7 @@ namespace Renderer.Direct3D12
 
             public void Dispose()
             {
-                disposeTracker.Track(heap);
+                disposeTracker.Dispose();
             }
 
             protected DescriptorHeapSlot GetSlot()
