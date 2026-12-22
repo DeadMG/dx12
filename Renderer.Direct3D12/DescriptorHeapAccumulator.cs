@@ -36,8 +36,8 @@ namespace Renderer.Direct3D12
         public uint AddStructuredBuffer(BufferView buffer) =>
             cbvUavSrvHeap.AddStructuredBuffer(buffer).Index;
 
-        public uint AddUAV(Vortice.Direct3D12.ID3D12Resource buffer, Vortice.Direct3D12.UnorderedAccessViewDescription desc) =>
-            cbvUavSrvHeap.AddUAV(buffer, desc).Index;
+        public uint Add2DUAV(Vortice.Direct3D12.ID3D12Resource buffer) =>
+            cbvUavSrvHeap.AddUAV(buffer, new Vortice.Direct3D12.UnorderedAccessViewDescription { ViewDimension = Vortice.Direct3D12.UnorderedAccessViewDimension.Texture2D }).Index;
 
         public TLASReservation ReserveRaytracingStructure() =>
             cbvUavSrvHeap.ReserveRaytracingStructure();

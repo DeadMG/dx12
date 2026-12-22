@@ -141,8 +141,6 @@ namespace Renderer.Direct3D12
 
         public Task Render(ScreenSize size, FramePasses passes)
         {
-            var graph = new FrameGraphCalculator().GetFrameGraph(passes);
-            var analysis = new FrameGraphAnalyzer().Analyze(graph);
 
             return Task.Run(async () =>
             {
@@ -153,51 +151,12 @@ namespace Renderer.Direct3D12
                     using (var frameLease = frameTracker.Get())
                     {
                         var currentBuffer = backBuffers.backBuffers[swapChain.CurrentBackBufferIndex];
-                        var commandList = permanentResources.CommandList;
 
-                        commandList.Barrier(new Vortice.Direct3D12.BarrierGroup([new Vortice.Direct3D12.TextureBarrier
-                        {
-                            Resource = currentBuffer,
-                            SyncBefore = Vortice.Direct3D12.BarrierSync.None,
-                            SyncAfter = Vortice.Direct3D12.BarrierSync.Copy,
-                            AccessBefore = Vortice.Direct3D12.BarrierAccess.NoAccess,
-                            AccessAfter = Vortice.Direct3D12.BarrierAccess.CopyDestination,
-                            LayoutBefore = Vortice.Direct3D12.BarrierLayout.Undefined,
-                            LayoutAfter = Vortice.Direct3D12.BarrierLayout.CopyDestination,
-                        }]));
+                        var graph = new FrameGraphCalculator().GetFrameGraph(passes);
+                        var analysis = new FrameGraphAnalyzer().Analyze(graph);
 
-                        raytraceVolumeRenderer.Render(frameLease.Resources, currentBuffer, passes.Raytrace.Volume, passes.Raytrace.Camera);
-
-                        commandList.Barrier(new Vortice.Direct3D12.BarrierGroup([new Vortice.Direct3D12.TextureBarrier
-                        {
-                            Resource = currentBuffer,
-                            SyncBefore = Vortice.Direct3D12.BarrierSync.Copy,
-                            SyncAfter = Vortice.Direct3D12.BarrierSync.RenderTarget,
-                            AccessBefore = Vortice.Direct3D12.BarrierAccess.CopyDestination,
-                            AccessAfter = Vortice.Direct3D12.BarrierAccess.RenderTarget,
-                            LayoutBefore = Vortice.Direct3D12.BarrierLayout.CopyDestination,
-                            LayoutAfter = Vortice.Direct3D12.BarrierLayout.RenderTarget,
-                        }]));
-
-                        var uiDraw = new DrawCollector(size);
-                        passes.DrawUI.Drawer.Render(uiDraw);
-                        uIRenderer.Draw(frameLease.Resources, size, currentBuffer, uiDraw.Operations);
-
-                        commandList.Barrier(new Vortice.Direct3D12.BarrierGroup([new Vortice.Direct3D12.TextureBarrier
-                        {
-                            Resource = currentBuffer,
-                            SyncBefore = Vortice.Direct3D12.BarrierSync.RenderTarget,
-                            SyncAfter = Vortice.Direct3D12.BarrierSync.None,
-                            AccessBefore = Vortice.Direct3D12.BarrierAccess.RenderTarget,
-                            AccessAfter = Vortice.Direct3D12.BarrierAccess.NoAccess,
-                            LayoutBefore = Vortice.Direct3D12.BarrierLayout.RenderTarget,
-                            LayoutAfter = Vortice.Direct3D12.BarrierLayout.Present,
-                        }]));
-
-                        commandList.Close();
-                        directCommandQueue.ExecuteCommandList(commandList);
-
-                        swapChain.Present(1, Vortice.DXGI.PresentFlags.None);
+                        new GraphExecutor(device, swapChain.Description1.Format, directCommandQueue, swapChain, uIRenderer, raytraceVolumeRenderer)
+                            .Execute(currentBuffer, size, frameLease.Resources, analysis);
                     }
 
                     await frameTracker.Wait().AsTask();

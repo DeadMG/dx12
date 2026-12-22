@@ -2,10 +2,11 @@
 using System.Linq;
 using System.Numerics;
 using Data.Space;
+using Renderer.Direct3D12.Graph;
+using Renderer.Scene.Operations;
 using Simulation;
 using Simulation.Physics;
 using Util;
-using static Renderer.Direct3D12.ScreenSizeRaytraceResources;
 
 namespace Renderer.Direct3D12
 {
@@ -23,7 +24,6 @@ namespace Renderer.Direct3D12
         private readonly Shaders.Raytrace.Miss.RadianceMiss radianceMiss;
 
         private readonly Shaders.ObjectStep objectStep;
-        private readonly ScreenSizeDependent<ScreenSizeRaytraceResources> screenRaytraceResources;
 
         private int frameCount = 0;
         private Camera? previousCamera = null;
@@ -55,76 +55,39 @@ namespace Renderer.Direct3D12
                 .Name("Raytrace state object"));
 
             stateObjectProperties = disposeTracker.Track(new StateObjectProperties(state));
-            screenRaytraceResources = disposeTracker.Track(new ScreenSizeDependent<ScreenSizeRaytraceResources>(screenSize, size => new ScreenSizeRaytraceResources(permanentResources.Device, size, renderTargetFormat)));
         }
 
         private Shaders.ILibrary[] RaytracingShaders => [objectRadiance, radianceMiss, cameraShader];
 
-        public void Render(FrameResources resources, Vortice.Direct3D12.ID3D12Resource renderTarget, Volume volume, Camera camera)
+        public void Render(GraphExecutionContext context, RaytraceOperation operation)
         {
-            if (volume == null) return;
+            var albedo = context.GraphResourceMapping[operation.OutputAlbedo];
+            var output = context.GraphResourceMapping[operation.OutputColour];
+            var depthNormal = context.GraphResourceMapping[operation.OutputDepthNormal];
 
-            var frameData = screenRaytraceResources.GetFor(camera.ScreenSize);
             var shaderTable = new ShaderBindingTable(stateObjectProperties);
-            var commandList = resources.Permanent.CommandList;
+            var commandList = context.Resources.Permanent.CommandList;
 
-            using (var albedoLease = frameData.ResourcePool.LeaseResource(frameData.AlbedoKey, $"Frame {frameCount} albedo texture"))
-            using (var depthNormalLease = frameData.ResourcePool.LeaseResource(frameData.DepthNormalTextureKey, $"Frame {frameCount} depth/normal buffer"))
-            using (var outputTextureLease = frameData.ResourcePool.LeaseResource(frameData.FrameTextureKey, $"Frame {frameCount} raytrace output texture"))
-            {
-                var tlasReservation = resources.HeapAccumulator.ReserveRaytracingStructure();
+            var tlasReservation = context.Resources.HeapAccumulator.ReserveRaytracingStructure();
                 
-                AddRayGen(shaderTable, camera, tlasReservation.Offset);
-                AddMissShader(volume, camera, shaderTable, outputTextureLease, depthNormalLease, albedoLease, resources);
-                var instanceDescriptions = objectStep.PrepareRaytracing(camera, volume, tlasReservation.Offset, resources, shaderTable, outputTextureLease, depthNormalLease, albedoLease).ToArray();
-                
-                tlasReservation.Commit(CreateTLAS(resources, instanceDescriptions));
-                
-                commandList.SetDescriptorHeaps(resources.HeapAccumulator.GetHeaps());
-                commandList.SetComputeRootSignature(emptyGlobalSignature);
-                commandList.SetPipelineState1(state);
-                
-                var dispatchDesc = shaderTable.Create(resources);
-                dispatchDesc.Depth = 1;
-                dispatchDesc.Width = camera.ScreenSize.Width;
-                dispatchDesc.Height = camera.ScreenSize.Height;
-                commandList.DispatchRays(dispatchDesc);
-                
-                CopyToRenderTarget(commandList, outputTextureLease, renderTarget);
-            }
+            AddRayGen(shaderTable, operation.Camera, tlasReservation.Offset);
+            AddMissShader(operation.Volume, operation.Camera, shaderTable, albedo, output, depthNormal, context.Resources);
+            var instanceDescriptions = objectStep.PrepareRaytracing(operation.Camera, operation.Volume, tlasReservation.Offset, context.Resources, shaderTable, output, depthNormal, albedo).ToArray();
+            
+            tlasReservation.Commit(CreateTLAS(context.Resources, instanceDescriptions));
+            
+            commandList.SetDescriptorHeaps(context.Resources.HeapAccumulator.GetHeaps());
+            commandList.SetComputeRootSignature(emptyGlobalSignature);
+            commandList.SetPipelineState1(state);
+            
+            var dispatchDesc = shaderTable.Create(context.Resources);
+            dispatchDesc.Depth = 1;
+            dispatchDesc.Width = context.ScreenSize.Width;
+            dispatchDesc.Height = context.ScreenSize.Height;
+            commandList.DispatchRays(dispatchDesc);
 
             frameCount++;
-            previousCamera = camera;
-        }
-
-        private static void CopyToRenderTarget(Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList, ResourcePool.ResourceLifetime<OutputTextureKey> output, Vortice.Direct3D12.ID3D12Resource renderTarget)
-        {
-            commandList.Barrier(new Vortice.Direct3D12.BarrierGroup([
-                new Vortice.Direct3D12.TextureBarrier {
-                    Resource = output.Resource,
-                    SyncBefore = Vortice.Direct3D12.BarrierSync.Raytracing,
-                    SyncAfter = Vortice.Direct3D12.BarrierSync.Copy,
-                    AccessBefore = Vortice.Direct3D12.BarrierAccess.UnorderedAccess,
-                    AccessAfter = Vortice.Direct3D12.BarrierAccess.CopySource,
-                    LayoutBefore = Vortice.Direct3D12.BarrierLayout.UnorderedAccess,
-                    LayoutAfter = Vortice.Direct3D12.BarrierLayout.CopySource,
-                }
-            ]));
-
-            commandList.CopyResource(renderTarget, output.Resource);
-
-            // The pool hands the texture out again in the layout it was created with.
-            commandList.Barrier(new Vortice.Direct3D12.BarrierGroup([
-                new Vortice.Direct3D12.TextureBarrier {
-                    Resource = output.Resource,
-                    SyncBefore = Vortice.Direct3D12.BarrierSync.Copy,
-                    SyncAfter = Vortice.Direct3D12.BarrierSync.Raytracing,
-                    AccessBefore = Vortice.Direct3D12.BarrierAccess.CopySource,
-                    AccessAfter = Vortice.Direct3D12.BarrierAccess.UnorderedAccess,
-                    LayoutBefore = Vortice.Direct3D12.BarrierLayout.CopySource,
-                    LayoutAfter = Vortice.Direct3D12.BarrierLayout.UnorderedAccess,
-                }
-            ]));
+            previousCamera = operation.Camera;
         }
 
         private void AddRayGen(ShaderBindingTable shaderTable, Camera camera, uint tlas)
@@ -143,14 +106,14 @@ namespace Renderer.Direct3D12
             }.GetBytes());
         }
 
-        private void AddMissShader(Volume volume, Camera camera, ShaderBindingTable shaderTable, ResourcePool.ResourceLifetime<OutputTextureKey> outputTexture, ResourcePool.ResourceLifetime<DepthNormalDataTextureKey> depthNormal, ResourcePool.ResourceLifetime<AlbedoTextureKey> albedo, FrameResources resources)
+        private void AddMissShader(Volume volume, Camera camera, ShaderBindingTable shaderTable, Vortice.Direct3D12.ID3D12Resource albedo, Vortice.Direct3D12.ID3D12Resource outputTexture, Vortice.Direct3D12.ID3D12Resource depthNormal, FrameResources resources)
         {
             var mapData = resources.Permanent.MapResourceCache.Get(volume.Map, resources);
 
             var parameters = new Shaders.Data.StarfieldParameters
             {
-                AlbedoTextureIndex = resources.HeapAccumulator.AddUAV(albedo.Resource, albedo.Key.UAV),
-                OutputTextureIndex = resources.HeapAccumulator.AddUAV(outputTexture.Resource, outputTexture.Key.UAV),
+                AlbedoTextureIndex = resources.HeapAccumulator.Add2DUAV(albedo),
+                OutputTextureIndex = resources.HeapAccumulator.Add2DUAV(outputTexture),
                 NoiseScale = volume.Map.StarfieldNoiseScale,
                 NoiseCutoff = volume.Map.StarfieldNoiseCutoff,
                 TemperatureScale = volume.Map.StarfieldTemperatureScale,
@@ -158,7 +121,7 @@ namespace Renderer.Direct3D12
                 Seed = mapData.Seed,
                 AmbientLight = volume.Map.AmbientLightLevel,
                 CategoryIndex = resources.HeapAccumulator.AddStructuredBuffer(mapData.Categories),
-                DepthNormalDataTextureIndex = resources.HeapAccumulator.AddUAV(depthNormal.Resource, depthNormal.Key.UAV),
+                DepthNormalDataTextureIndex = resources.HeapAccumulator.Add2DUAV(depthNormal),
                 MaxDepth = camera.FarPlane,
             };
 

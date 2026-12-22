@@ -12,6 +12,7 @@ namespace Renderer.Direct3D12
         private readonly PermanentResources resources;
         private readonly FrameTLASPool frameTlasPool;
         private readonly FrameUnorderedAccessPool frameUnorderedAccessPool;
+        private DisposeTracker perFrameTracker = new DisposeTracker();
 
         public FrameResources(PermanentResources resources)
         {
@@ -31,6 +32,8 @@ namespace Renderer.Direct3D12
             frameTlasPool.Reset();
             frameUnorderedAccessPool.Reset();
             Permanent.CommandList.Reset(DirectCommandAllocator);
+            perFrameTracker.Dispose();
+            perFrameTracker = new DisposeTracker();
             return this;
         }
 
@@ -39,6 +42,12 @@ namespace Renderer.Direct3D12
         public Vortice.Direct3D12.ID3D12CommandAllocator DirectCommandAllocator => directCommandAllocator;
         public FrameUploadBufferPool UploadBufferPool => uploadBufferPool;
         public FrameTLASPool FrameTLASPool => frameTlasPool;
+
+        public T DisposeOnFrameEnd<T>(T item)
+            where T : IDisposable
+        {
+            return perFrameTracker.Track(item);
+        }
 
         public BufferView TransferToUpload<T>(T[] items, uint? alignment = null)
             where T : unmanaged
@@ -103,6 +112,7 @@ namespace Renderer.Direct3D12
 
         public void Dispose()
         {
+            perFrameTracker.Dispose();
             disposeTracker.Dispose();
         }
     }

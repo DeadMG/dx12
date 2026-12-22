@@ -61,6 +61,8 @@ namespace Renderer.Direct3D12.UIDraw
         {
             var commandList = resources.Permanent.CommandList;
 
+            commandList.SetDescriptorHeaps(resources.HeapAccumulator.GetHeaps());
+
             commandList.SetPipelineState(state);
             commandList.IASetPrimitiveTopology(topology);
 
