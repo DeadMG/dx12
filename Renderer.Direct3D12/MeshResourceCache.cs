@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using Data.Mesh;
-using Simulation.Physics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Util;
@@ -21,8 +20,6 @@ namespace Renderer.Direct3D12
             var vertices = mesh.Vertices.Select(x => new Shaders.Data.Vertex { Normal = x.Normal, Position = x.Position }).ToArray();
             var triangles = mesh.Triangles.Select(x => new Shaders.Data.Triangle { Colour = mesh.Materials[x.MaterialIndex].Colour, EmissionColour = mesh.Materials[x.MaterialIndex].EmissionColour, EmissionStrength = mesh.Materials[x.MaterialIndex].EmissionStrength, Normal = Normal(mesh, x), pad0 = 0, pad1 = 0 }).ToArray();
             var totalPower = mesh.Triangles.Sum(t => Power(mesh, t));
-            var aabb = AABB.FromVertices(mesh.Vertices.Select(x => x.Position));
-            var size = Math.Max(aabb.Start.X - aabb.End.X, Math.Max(aabb.Start.Y - aabb.End.Y, aabb.Start.Z - aabb.End.Z));
 
             var vertexBuffer = frameResources.TransferToUpload(vertices);
             var triangleBuffer = frameResources.Permanent.UploadReadonly(frameResources.UploadBufferPool, triangles);
@@ -68,8 +65,7 @@ namespace Renderer.Direct3D12
             {
                 BLAS = blas,
                 Triangles = triangleBuffer,
-                Power = totalPower,
-                Size = size
+                Power = totalPower
             };
 
             cache[mesh] = data;
@@ -117,7 +113,6 @@ namespace Renderer.Direct3D12
             public required BufferView Triangles { get; init; }
             public required BufferView BLAS { get; init; }
             public required float Power { get; init; }
-            public required float Size { get; init; }
         }
     }
 }
