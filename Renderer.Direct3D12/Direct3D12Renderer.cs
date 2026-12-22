@@ -58,8 +58,6 @@ namespace Renderer.Direct3D12
 
             using (var factory = Vortice.DXGI.DXGI.CreateDXGIFactory2<Vortice.DXGI.IDXGIFactory5>(Debug))
             {
-                factory.MakeWindowAssociation(hWnd, Vortice.DXGI.WindowAssociationFlags.IgnoreAltEnter);
-
                 using (var debug = Vortice.Direct3D12.D3D12.D3D12GetDebugInterface<Vortice.Direct3D12.ID3D12DeviceRemovedExtendedDataSettings>())
                 {
                     debug?.SetAutoBreadcrumbsEnablement(Vortice.Direct3D12.DredEnablement.ForcedOn);
@@ -114,6 +112,8 @@ namespace Renderer.Direct3D12
                 {
                     swapChain = disposeTracker.Track(temp.QueryInterface<Vortice.DXGI.IDXGISwapChain3>());
                 }
+
+                factory.MakeWindowAssociation(hWnd, Vortice.DXGI.WindowAssociationFlags.IgnoreAltEnter);
             }
 
             if (!device.Options12.EnhancedBarriersSupported) throw new InvalidOperationException("No enhanced barriers");
