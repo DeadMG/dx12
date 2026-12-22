@@ -29,11 +29,5 @@ namespace Simulation.Physics
             direction = direction / direction.Y;
             return Start - (direction * Start.Y);
         }
-
-        public Vector3 AtDistance(float distance)
-        {
-            var direction = Vector3.Normalize(Start - End);
-            return Start + (direction * distance);
-        }
     }
 }

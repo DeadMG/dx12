@@ -61,22 +61,5 @@ namespace Simulation.Physics.Tests
 
             AssertClose(ray.AtY0(), new Vector3(x, 0, z));
         }
-
-        [Test]
-        public void AtDistance_Zero_IsTheStart()
-        {
-            var ray = Ray.FromPoints(new Vector3(1, 2, 3), new Vector3(1, 2, 13));
-
-            AssertClose(ray.AtDistance(0), new Vector3(1, 2, 3));
-        }
-
-        [Test]
-        [Ignore("AtDistance goes backwards, away from the end of the ray. Nothing uses it yet.")]
-        public void AtDistance_MovesTowardsTheEnd()
-        {
-            var ray = Ray.FromPoints(new Vector3(1, 2, 3), new Vector3(1, 2, 13));
-
-            AssertClose(ray.AtDistance(4), new Vector3(1, 2, 7));
-        }
     }
 }
