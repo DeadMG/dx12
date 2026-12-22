@@ -12,7 +12,7 @@ namespace Renderer.FrameGraph.Tests
     [TestFixture]
     public class BarrierTests
     {
-        private GraphResource output = null!;
+        private BackBufferResource output = null!;
         private TestOperation writeOutput = null!;
 
         [SetUp]
@@ -85,14 +85,14 @@ namespace Renderer.FrameGraph.Tests
             var texture = Texture("T");
             var write = Op("Write", Raytrace, Write(texture, UnorderedAccessView));
             var firstRead = Op("Read 1", Copy, Read(texture, UnorderedAccessView));
-            var secondRead = Op("Read 2", BuildAS, Read(texture, UnorderedAccessView));
+            var secondRead = Op("Read 2", GraphSyncType.RenderTarget, Read(texture, UnorderedAccessView));
 
             var instructions = Analyze(output, write, firstRead, secondRead, writeOutput);
 
             // Reads don't have to wait for each other, so the earlier Copy read is not included.
             Assert.That(Describe(instructions.BarriersBefore(secondRead)), Is.EqualTo(new[]
             {
-                "Barrier T: UnorderedAccessView[Raytrace] -> UnorderedAccessView[BuildAS]",
+                "Barrier T: UnorderedAccessView[Raytrace] -> UnorderedAccessView[RenderTarget]",
             }));
         }
 
@@ -102,14 +102,14 @@ namespace Renderer.FrameGraph.Tests
             var texture = Texture("T");
             var write = Op("Write", Raytrace, Write(texture, UnorderedAccessView));
             var copyRead = Op("Copy read", Copy, Read(texture, UnorderedAccessView));
-            var buildRead = Op("Build read", BuildAS, Read(texture, UnorderedAccessView));
-            var rewrite = Op("Rewrite", GraphSyncType.RenderTarget, Write(texture, UnorderedAccessView));
+            var drawRead = Op("Draw read", GraphSyncType.RenderTarget, Read(texture, UnorderedAccessView));
+            var rewrite = Op("Rewrite", Raytrace, Write(texture, UnorderedAccessView));
 
-            var instructions = Analyze(output, write, copyRead, buildRead, rewrite, writeOutput);
+            var instructions = Analyze(output, write, copyRead, drawRead, rewrite, writeOutput);
 
             var barrier = instructions.BarriersBefore(rewrite).Single();
-            Assert.That(barrier.FromSyncType, Is.EquivalentTo(new[] { Raytrace, Copy, BuildAS }));
-            Assert.That(barrier.ToSyncType, Is.EqualTo(GraphSyncType.RenderTarget));
+            Assert.That(barrier.FromSyncType, Is.EquivalentTo(new[] { Raytrace, Copy, GraphSyncType.RenderTarget }));
+            Assert.That(barrier.ToSyncType, Is.EqualTo(Raytrace));
         }
 
         [Test]
@@ -119,14 +119,14 @@ namespace Renderer.FrameGraph.Tests
             var write = Op("Write", Raytrace, Write(texture, UnorderedAccessView));
             var copyRead = Op("Copy read", Copy, Read(texture, UnorderedAccessView));
             var rewrite = Op("Rewrite", Raytrace, Write(texture, UnorderedAccessView));
-            var buildRead = Op("Build read", BuildAS, Read(texture, UnorderedAccessView));
+            var drawRead = Op("Draw read", GraphSyncType.RenderTarget, Read(texture, UnorderedAccessView));
             var copyReadAgain = Op("Copy read again", Copy, Read(texture, UnorderedAccessView));
 
-            var instructions = Analyze(output, write, copyRead, rewrite, buildRead, copyReadAgain, writeOutput);
+            var instructions = Analyze(output, write, copyRead, rewrite, drawRead, copyReadAgain, writeOutput);
 
-            Assert.That(Describe(instructions.BarriersBefore(buildRead)), Is.EqualTo(new[]
+            Assert.That(Describe(instructions.BarriersBefore(drawRead)), Is.EqualTo(new[]
             {
-                "Barrier T: UnorderedAccessView[Raytrace] -> UnorderedAccessView[BuildAS]",
+                "Barrier T: UnorderedAccessView[Raytrace] -> UnorderedAccessView[RenderTarget]",
             }));
             // Copy had already synced against the first write, but not the second one.
             Assert.That(Describe(instructions.BarriersBefore(copyReadAgain)), Is.EqualTo(new[]
@@ -171,14 +171,14 @@ namespace Renderer.FrameGraph.Tests
             var texture = Texture("T");
             var write = Op("Write", Raytrace, Write(texture, UnorderedAccessView));
             var copyRead = Op("Copy read", Copy, Read(texture, CopySource));
-            var buildRead = Op("Build read", BuildAS, Read(texture, CopySource));
+            var drawRead = Op("Draw read", GraphSyncType.RenderTarget, Read(texture, CopySource));
 
-            var instructions = Analyze(output, write, copyRead, buildRead, writeOutput);
+            var instructions = Analyze(output, write, copyRead, drawRead, writeOutput);
 
             // The layout transition is the last "write", so the writer's stage is no longer relevant.
-            Assert.That(Describe(instructions.BarriersBefore(buildRead)), Is.EqualTo(new[]
+            Assert.That(Describe(instructions.BarriersBefore(drawRead)), Is.EqualTo(new[]
             {
-                "Barrier T: CopySource[Copy] -> CopySource[BuildAS]",
+                "Barrier T: CopySource[Copy] -> CopySource[RenderTarget]",
             }));
         }
 
@@ -204,21 +204,21 @@ namespace Renderer.FrameGraph.Tests
             var texture = Texture("T");
             var write = Op("Write", Raytrace, Write(texture, UnorderedAccessView));
             var copyRead = Op("Copy read", Copy, Read(texture, UnorderedAccessView));
-            var buildRead = Op("Build read", BuildAS, Read(texture, UnorderedAccessView));
+            var drawRead = Op("Draw read", GraphSyncType.RenderTarget, Read(texture, UnorderedAccessView));
             var rewrite = Op("Rewrite", Raytrace, Write(texture, UnorderedAccessView));
             var copyReadAgain = Op("Copy read again", Copy, Read(texture, UnorderedAccessView));
-            var rewriteAgain = Op("Rewrite again", BuildAS, Write(texture, UnorderedAccessView));
+            var rewriteAgain = Op("Rewrite again", GraphSyncType.RenderTarget, Write(texture, UnorderedAccessView));
 
-            var instructions = Analyze(output, write, copyRead, buildRead, rewrite, copyReadAgain, rewriteAgain, writeOutput);
+            var instructions = Analyze(output, write, copyRead, drawRead, rewrite, copyReadAgain, rewriteAgain, writeOutput);
 
             // Each write barrier takes a snapshot of the reader set rather than sharing the live set.
             Assert.That(Describe(instructions.BarriersFor(texture)), Is.EqualTo(new[]
             {
                 "Barrier T: UnorderedAccessView[Raytrace] -> UnorderedAccessView[Copy]",
-                "Barrier T: UnorderedAccessView[Raytrace] -> UnorderedAccessView[BuildAS]",
-                "Barrier T: UnorderedAccessView[BuildAS, Copy, Raytrace] -> UnorderedAccessView[Raytrace]",
+                "Barrier T: UnorderedAccessView[Raytrace] -> UnorderedAccessView[RenderTarget]",
+                "Barrier T: UnorderedAccessView[Copy, Raytrace, RenderTarget] -> UnorderedAccessView[Raytrace]",
                 "Barrier T: UnorderedAccessView[Raytrace] -> UnorderedAccessView[Copy]",
-                "Barrier T: UnorderedAccessView[Copy, Raytrace] -> UnorderedAccessView[BuildAS]",
+                "Barrier T: UnorderedAccessView[Copy, Raytrace] -> UnorderedAccessView[RenderTarget]",
             }));
         }
 
@@ -272,21 +272,6 @@ namespace Renderer.FrameGraph.Tests
             Assert.That(Describe(instructions.BarriersBefore(readBoth)), Is.EqualTo(new[]
             {
                 "Barrier B: UnorderedAccessView[Raytrace] -> UnorderedAccessView[Copy]",
-            }));
-        }
-
-        [Test]
-        public void AccelerationStructureBuiltThenTraced_SyncsBuildToRaytrace()
-        {
-            var tlas = AccelerationStructure("TLAS");
-            var build = Op("Build", BuildAS, Write(tlas, RaytracingAccelerationStructure));
-            var trace = Op("Trace", Raytrace, Read(tlas, RaytracingAccelerationStructure), Write(Texture("Colour"), UnorderedAccessView));
-
-            var instructions = Analyze(output, build, trace, writeOutput);
-
-            Assert.That(Describe(instructions.BarriersFor(tlas)), Is.EqualTo(new[]
-            {
-                "Barrier TLAS: RaytracingAccelerationStructure[BuildAS] -> RaytracingAccelerationStructure[Raytrace]",
             }));
         }
 

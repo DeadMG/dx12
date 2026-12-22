@@ -1,4 +1,6 @@
-﻿namespace Renderer.FrameGraph.Definitions
+﻿using System;
+
+namespace Renderer.FrameGraph.Definitions
 {
     public interface IGraphResource
     {
@@ -6,18 +8,17 @@
         public GraphResourceKey Key { get; }
     }
 
-    public class HistoryGraphResource : IGraphResource
-    {
-        public required GraphResource Of { get; init; }
-        public required int Frames { get; init; }
-
-        public IGraphResourceType Type => Of.Type;
-        public GraphResourceKey Key => Of.Key;
-    }
-
     public class GraphResource : IGraphResource
     {
         public required IGraphResourceType Type { get; init; }
         public required GraphResourceKey Key { get; init; }
+    }
+
+    public class BackBufferResource : IGraphResource
+    {
+        private static readonly Guid backBufferId = Guid.NewGuid();
+
+        public IGraphResourceType Type => new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.BackBufferFormat };
+        public GraphResourceKey Key => new GraphResourceKey { Description = "BackBuffer", Id = backBufferId };
     }
 }

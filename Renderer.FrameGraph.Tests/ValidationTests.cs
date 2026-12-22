@@ -11,37 +11,6 @@ namespace Renderer.FrameGraph.Tests
     public class ValidationTests
     {
         [Test]
-        public void OutputMustBeATexture()
-        {
-            var output = AccelerationStructure("Not a texture");
-            var write = Op("Write", BuildAS, Write(output, RaytracingAccelerationStructure));
-
-            Assert.That(() => Analyze(output, write), Throws.InvalidOperationException);
-        }
-
-        [Test]
-        public void OutputMustHaveBackBufferFormat()
-        {
-            var output = Texture("Wrong format", TextureFormat.R8G8B8A8_UNorm);
-            var write = Op("Write", GraphSyncType.RenderTarget, Write(output, ResourceAccessType.RenderTarget));
-
-            Assert.That(() => Analyze(output, write), Throws.InvalidOperationException);
-        }
-
-        [Test]
-        public void OutputMustHaveBackBufferSize()
-        {
-            var output = new GraphResource
-            {
-                Key = new GraphResourceKey { Description = "Wrong size", Id = Guid.NewGuid() },
-                Type = new TextureResourceType { Format = TextureFormat.BackBufferFormat, Dimensions = new SpecificResourceDimension { Width = 1920, Height = 1080 } },
-            };
-            var write = Op("Write", GraphSyncType.RenderTarget, Write(output, ResourceAccessType.RenderTarget));
-
-            Assert.That(() => Analyze(output, write), Throws.InvalidOperationException);
-        }
-
-        [Test]
         public void ReadingBeforeWriting_Throws()
         {
             var output = BackBuffer();
@@ -75,10 +44,10 @@ namespace Renderer.FrameGraph.Tests
         [Test]
         public void OutputWrittenAsUAV_Throws()
         {
-            var output = BackBuffer("Output");
+            var output = BackBuffer();
             var write = Op("Write", Raytrace, Write(output, UnorderedAccessView));
 
-            Assert.That(() => Analyze(output, write), Throws.InvalidOperationException.With.Message.Contains("Output").And.Message.Contains("unordered access"));
+            Assert.That(() => Analyze(output, write), Throws.InvalidOperationException.With.Message.Contains("BackBuffer").And.Message.Contains("unordered access"));
         }
 
         [Test]
@@ -100,17 +69,6 @@ namespace Renderer.FrameGraph.Tests
             var modify = Op("Modify", Raytrace, ReadWrite(output, UnorderedAccessView));
 
             Assert.That(() => Analyze(output, draw, modify), Throws.InvalidOperationException.With.Message.Contains("unordered access"));
-        }
-
-        [Test]
-        public void OutputHistoryAccessedAsUAV_Throws()
-        {
-            // The history of the output is the same resource, so it can't be a UAV either.
-            var output = BackBuffer();
-            var readHistory = Op("Read history", Raytrace, Read(History(output), UnorderedAccessView), Write(Texture("T"), UnorderedAccessView));
-            var draw = Op("Draw", GraphSyncType.RenderTarget, Write(output, ResourceAccessType.RenderTarget));
-
-            Assert.That(() => Analyze(output, readHistory, draw), Throws.InvalidOperationException.With.Message.Contains("unordered access"));
         }
 
         [Test]

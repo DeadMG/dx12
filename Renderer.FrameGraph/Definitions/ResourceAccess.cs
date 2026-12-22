@@ -9,12 +9,12 @@
 
     public enum ResourceAccessType
     {
-        RaytracingAccelerationStructure,
         CopySource,
         CopyDestination,
         RenderTarget,
         UnorderedAccessView,
         Present,
+        None,
     }
 
     public enum ResourceAccessMode

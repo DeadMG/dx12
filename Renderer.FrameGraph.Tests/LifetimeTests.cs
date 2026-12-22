@@ -13,7 +13,7 @@ namespace Renderer.FrameGraph.Tests
     [TestFixture]
     public class LifetimeTests
     {
-        private GraphResource output = null!;
+        private BackBufferResource output = null!;
         private TestOperation writeOutput = null!;
 
         [SetUp]
@@ -142,20 +142,6 @@ namespace Renderer.FrameGraph.Tests
         }
 
         [Test]
-        public void Output_IsNotReleasedUntilAfterPresent()
-        {
-            var draw = Op("Draw", GraphSyncType.RenderTarget, Write(output, ResourceAccessType.RenderTarget));
-            var drawAgain = Op("Draw again", GraphSyncType.RenderTarget, ReadWrite(output, ResourceAccessType.RenderTarget));
-
-            var instructions = Analyze(output, draw, drawAgain);
-
-            var ends = instructions.OfType<EndResourceLifetime>().Where(e => e.Resource == output).ToList();
-            Assert.That(ends, Has.Count.EqualTo(1));
-            Assert.That(instructions.IndexOf(ends[0]), Is.EqualTo(instructions.Count - 1));
-            Assert.That(instructions.FindIndex(i => i is Present), Is.EqualTo(instructions.Count - 2));
-        }
-
-        [Test]
         public void Output_BeginsLikeAnyOtherResource()
         {
             var draw = Op("Draw", GraphSyncType.RenderTarget, Write(output, ResourceAccessType.RenderTarget));
@@ -185,13 +171,13 @@ namespace Renderer.FrameGraph.Tests
         [Test]
         public void ResourceIsNeverUsedOutsideItsLifetime()
         {
-            var tlas = AccelerationStructure("TLAS");
+            var depth = Texture("Depth");
             var colour = Texture("Colour", TextureFormat.BackBufferFormat);
             var albedo = Texture("Albedo");
             var ops = new IGraphOperation[]
             {
-                Op("Build", BuildAS, Write(tlas, RaytracingAccelerationStructure)),
-                Op("Trace", Raytrace, Read(tlas, RaytracingAccelerationStructure), Write(colour, UnorderedAccessView), Write(albedo, UnorderedAccessView)),
+                Op("Depth", GraphSyncType.RenderTarget, Write(depth, ResourceAccessType.RenderTarget)),
+                Op("Trace", Raytrace, Read(depth, UnorderedAccessView), Write(colour, UnorderedAccessView), Write(albedo, UnorderedAccessView)),
                 Op("Shade", Raytrace, Read(albedo, UnorderedAccessView), ReadWrite(colour, UnorderedAccessView)),
                 Op("Copy", Copy, Read(colour, CopySource), Write(output, CopyDestination)),
                 Op("UI", GraphSyncType.RenderTarget, ReadWrite(output, ResourceAccessType.RenderTarget)),

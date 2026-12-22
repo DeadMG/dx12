@@ -67,14 +67,10 @@ namespace Renderer.Scene.Tests
 
             Assert.That(Describe(instructions), Is.EqualTo(new[]
             {
-                "Begin TLAS as RaytracingAccelerationStructure",
-                "Execute Build main TLAS",
-                "Barrier TLAS: RaytracingAccelerationStructure[BuildAS] -> RaytracingAccelerationStructure[Raytrace]",
                 "Begin Raytrace colour as UnorderedAccessView",
                 "Begin Depth normal as UnorderedAccessView",
                 "Begin Raytrace albedo as UnorderedAccessView",
                 "Execute Raytrace objects",
-                "End TLAS",
                 "End Depth normal",
                 "End Raytrace albedo",
                 "Begin Back buffer texture as CopyDestination",
@@ -94,14 +90,10 @@ namespace Renderer.Scene.Tests
 
             Assert.That(Describe(instructions), Is.EqualTo(new[]
             {
-                "Begin TLAS as RaytracingAccelerationStructure",
-                "Execute Build main TLAS",
-                "Barrier TLAS: RaytracingAccelerationStructure[BuildAS] -> RaytracingAccelerationStructure[Raytrace]",
                 "Begin Raytrace colour as UnorderedAccessView",
                 "Begin Depth normal as UnorderedAccessView",
                 "Begin Raytrace albedo as UnorderedAccessView",
                 "Execute Raytrace objects",
-                "End TLAS",
                 "End Depth normal",
                 "End Raytrace albedo",
                 "Begin Back buffer texture as CopyDestination",

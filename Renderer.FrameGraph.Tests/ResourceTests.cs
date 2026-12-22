@@ -10,7 +10,7 @@ namespace Renderer.FrameGraph.Tests
     [TestFixture]
     public class ResourceTests
     {
-        private GraphResource output = null!;
+        private BackBufferResource output = null!;
         private TestOperation writeOutput = null!;
 
         [SetUp]
@@ -34,15 +34,15 @@ namespace Renderer.FrameGraph.Tests
         {
             var a = Texture("A");
             var b = Texture("B");
-            var tlas = AccelerationStructure("TLAS");
-            var build = Op("Build", BuildAS, Write(tlas, RaytracingAccelerationStructure));
-            var trace = Op("Trace", Raytrace, Read(tlas, RaytracingAccelerationStructure), Write(b, UnorderedAccessView), Write(a, UnorderedAccessView));
+            var c = Texture("C");
+            var writeC = Op("Write C", Raytrace, Write(c, UnorderedAccessView));
+            var trace = Op("Trace", Raytrace, Read(c, UnorderedAccessView), Write(b, UnorderedAccessView), Write(a, UnorderedAccessView));
             var copyA = Op("Copy A", Copy, Read(a, CopySource), Write(output, CopyDestination));
             var readBoth = Op("Read both", Copy, Read(a, CopySource), Read(b, UnorderedAccessView));
 
-            var analysis = AnalyzeGraph(output, build, trace, copyA, readBoth);
+            var analysis = AnalyzeGraph(output, writeC, trace, copyA, readBoth);
 
-            Assert.That(analysis.Resources.Select(r => r.Resource), Is.EqualTo(new[] { tlas, b, a, output }));
+            Assert.That(analysis.Resources.Select(r => r.Resource), Is.EqualTo(new IGraphResource[] { c, b, a, output }));
         }
 
         [Test]
@@ -80,44 +80,6 @@ namespace Renderer.FrameGraph.Tests
 
             Assert.That(analysis.IsUnorderedAccess(texture), Is.False);
             Assert.That(analysis.IsUnorderedAccess(output), Is.False);
-        }
-
-        [Test]
-        public void AccelerationStructure_IsNotUnorderedAccess()
-        {
-            var tlas = AccelerationStructure("TLAS");
-            var build = Op("Build", BuildAS, Write(tlas, RaytracingAccelerationStructure));
-            var trace = Op("Trace", Raytrace, Read(tlas, RaytracingAccelerationStructure), Write(Texture("Colour"), UnorderedAccessView));
-
-            var analysis = AnalyzeGraph(output, build, trace, writeOutput);
-
-            Assert.That(analysis.IsUnorderedAccess(tlas), Is.False);
-        }
-
-        [Test]
-        public void HistoryAndCurrent_AreOneResource()
-        {
-            var texture = Texture("T");
-            var history = History(texture);
-            var accumulate = Op("Accumulate", Raytrace, Read(history, UnorderedAccessView), Write(texture, UnorderedAccessView));
-
-            var analysis = AnalyzeGraph(output, accumulate, writeOutput);
-
-            Assert.That(analysis.Resources.Select(r => r.Resource), Is.EqualTo(new[] { texture, output }));
-            Assert.That(analysis.GetResource(history), Is.SameAs(analysis.GetResource(texture)));
-        }
-
-        [Test]
-        public void HistoryReadAsUAV_MakesTheResourceUnorderedAccess()
-        {
-            // The history is the same physical resource, so a UAV access through it counts.
-            var texture = Texture("T");
-            var readHistory = Op("Read history", Raytrace, Read(History(texture), UnorderedAccessView));
-            var write = Op("Write", GraphSyncType.RenderTarget, Write(texture, ResourceAccessType.RenderTarget));
-
-            var analysis = AnalyzeGraph(output, readHistory, write, writeOutput);
-
-            Assert.That(analysis.IsUnorderedAccess(texture), Is.True);
         }
 
         [Test]

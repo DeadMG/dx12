@@ -28,13 +28,14 @@ namespace Renderer.FrameGraph.Tests
         public override string ToString() => Id;
     }
 
+    /// <summary>A resource type that isn't a texture. The graph has no real one, so it only exists for tests.</summary>
+    public class NonTextureResourceType : IGraphResourceType
+    {
+    }
+
     public static class GraphBuilder
     {
-        public static GraphResource BackBuffer(string name = "BackBuffer") => new GraphResource
-        {
-            Key = new GraphResourceKey { Description = name, Id = Guid.NewGuid() },
-            Type = new TextureResourceType { Format = TextureFormat.BackBufferFormat, Dimensions = new BackBufferDimension() },
-        };
+        public static BackBufferResource BackBuffer() => new BackBufferResource();
 
         public static GraphResource Texture(string name, TextureFormat format = TextureFormat.R8G8B8A8_UNorm) => new GraphResource
         {
@@ -42,10 +43,10 @@ namespace Renderer.FrameGraph.Tests
             Type = new TextureResourceType { Format = format, Dimensions = new BackBufferDimension() },
         };
 
-        public static GraphResource AccelerationStructure(string name) => new GraphResource
+        public static GraphResource NonTexture(string name) => new GraphResource
         {
             Key = new GraphResourceKey { Description = name, Id = Guid.NewGuid() },
-            Type = new ASGraphResourceType(),
+            Type = new NonTextureResourceType(),
         };
 
         public static ResourceAccess Write(IGraphResource resource, ResourceAccessType type) =>
@@ -60,17 +61,14 @@ namespace Renderer.FrameGraph.Tests
         public static TestOperation Op(string id, GraphSyncType syncType, params ResourceAccess[] accesses) =>
             new TestOperation(id, syncType, accesses);
 
-        public static Graph Graph(GraphResource output, params IGraphOperation[] operations) =>
+        public static Graph Graph(BackBufferResource output, params IGraphOperation[] operations) =>
             new Graph { Operations = operations, Output = output };
 
-        public static List<IGraphInstruction> Analyze(GraphResource output, params IGraphOperation[] operations) =>
+        public static List<IGraphInstruction> Analyze(BackBufferResource output, params IGraphOperation[] operations) =>
             AnalyzeGraph(output, operations).Instructions.ToList();
 
-        public static FrameGraphAnalysis AnalyzeGraph(GraphResource output, params IGraphOperation[] operations) =>
+        public static FrameGraphAnalysis AnalyzeGraph(BackBufferResource output, params IGraphOperation[] operations) =>
             new FrameGraphAnalyzer().Analyze(Graph(output, operations));
-
-        public static HistoryGraphResource History(GraphResource of, int frames = 1) =>
-            new HistoryGraphResource { Of = of, Frames = frames };
     }
 
     /// <summary>

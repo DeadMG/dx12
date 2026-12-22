@@ -17,24 +17,25 @@ namespace Renderer.FrameGraph
             var instructions = new List<IGraphInstruction>();
             var lifetimes = new Dictionary<IGraphResource, ResourceLifetime>();
 
-            // Every distinct resource, in the order it is first used. A history resource is the
-            // same physical resource as the one it is the history of, so both map to that one.
+            // Every distinct resource, in the order it is first used.
             var resources = new List<GraphResource>();
-            var unorderedAccessResources = new HashSet<GraphResource>();
+            var unorderedAccessResources = new HashSet<IGraphResource>();
 
             foreach (var op in graph.Operations)
             {
                 foreach (var access in op.ResourceAccesses)
                 {
-                    var physical = Physical(access.Resource);
+                    var physical = access.Resource as GraphResource;
+                    if (physical == null) continue;
+
                     if (!resources.Contains(physical)) resources.Add(physical);
 
                     if (access.Type == ResourceAccessType.UnorderedAccessView)
                     {
                         // The executor treats the output as the swap chain back buffer, which it
                         // does not create with UAV access.
-                        if (physical == graph.Output) throw new InvalidOperationException($"Graph output {graph.Output.Key.Description} may not be accessed as an unordered access view, by {op.GetType().Name} {op.Id}.");
-                        unorderedAccessResources.Add(physical);
+                        if (access.Resource == graph.Output) throw new InvalidOperationException($"Graph output {graph.Output.Key.Description} may not be accessed as an unordered access view, by {op.GetType().Name} {op.Id}.");
+                        unorderedAccessResources.Add(access.Resource);
                     }
 
                     if (lifetimes.ContainsKey(access.Resource))
@@ -43,7 +44,7 @@ namespace Renderer.FrameGraph
                     } 
                     else
                     {
-                        if (access.Mode != ResourceAccessMode.Write && !(access.Resource is HistoryGraphResource)) throw new InvalidOperationException($"Tried to read {access.Resource.Key.Description} before writing it!");
+                        if (access.Mode != ResourceAccessMode.Write) throw new InvalidOperationException($"Tried to read {access.Resource.Key.Description} before writing it!");
                         lifetimes[access.Resource] = new ResourceLifetime { Begin = op, End = op };
                     }
                 }
@@ -56,6 +57,14 @@ namespace Renderer.FrameGraph
             }
 
             var resourceStates = new Dictionary<IGraphResource, ResourceTracking>();
+
+            resourceStates[graph.Output] = new ResourceTracking
+            {
+                CurrentResourceType = ResourceAccessType.None,
+                LastWriteType = GraphSyncType.None,
+            };
+
+            lifetimes[graph.Output] = new ResourceLifetime { Begin = null, End = null };
 
             foreach (var op in graph.Operations)
             {
@@ -161,21 +170,14 @@ namespace Renderer.FrameGraph
             }
 
             instructions.Add(new Present { Target = graph.Output });
-            instructions.Add(new EndResourceLifetime { Resource = graph.Output });
 
             return new FrameGraphAnalysis
             {
                 Instructions = instructions,
                 Resources = resources.Select(r => new AnalyzedResource { Resource = r, IsUnorderedAccess = unorderedAccessResources.Contains(r) }).ToList(),
+                BackBuffer = graph.Output,
             };
         }
-
-        private static GraphResource Physical(IGraphResource resource) => resource switch
-        {
-            GraphResource current => current,
-            HistoryGraphResource history => history.Of,
-            _ => throw new InvalidOperationException($"Unknown resource kind {resource.GetType().Name} for {resource.Key.Description}."),
-        };
 
         private class ResourceTracking
         {
@@ -188,8 +190,8 @@ namespace Renderer.FrameGraph
 
         private class ResourceLifetime
         {
-            public required IGraphOperation Begin { get; init; }
-            public required IGraphOperation End { get; set; }
+            public required IGraphOperation? Begin { get; init; }
+            public required IGraphOperation? End { get; set; }
         }
     }
 }

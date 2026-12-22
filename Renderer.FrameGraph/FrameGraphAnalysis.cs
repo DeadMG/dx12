@@ -17,10 +17,11 @@ namespace Renderer.FrameGraph
         /// </summary>
         public required IReadOnlyList<AnalyzedResource> Resources { get; init; }
 
+        public required IGraphResource BackBuffer { get; init; }
+
         public AnalyzedResource GetResource(IGraphResource resource)
         {
-            var physical = resource is HistoryGraphResource history ? history.Of : resource;
-            return Resources.FirstOrDefault(r => r.Resource == physical)
+            return Resources.FirstOrDefault(r => r.Resource == resource)
                 ?? throw new ArgumentException($"Resource {resource.Key.Description} is not used by this graph.", nameof(resource));
         }
 
@@ -29,7 +30,7 @@ namespace Renderer.FrameGraph
 
     public class AnalyzedResource
     {
-        public required GraphResource Resource { get; init; }
+        public required IGraphResource Resource { get; init; }
 
         /// <summary>
         /// True if any operation accesses the resource (or its history) as an unordered access
