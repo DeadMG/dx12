@@ -11,6 +11,7 @@ using Renderer.Scene;
 using SharpGen.Runtime;
 using System.Runtime.InteropServices;
 using Util;
+using System.Diagnostics;
 
 namespace Renderer.Direct3D12
 {
@@ -40,7 +41,7 @@ namespace Renderer.Direct3D12
             
             if (options.DXGIBreak)
             {
-                using (var queue = Vortice.DXGI.DXGI.DXGIGetDebugInterface1<Vortice.DXGI.Debug.IDXGIInfoQueue>())
+                using (var queue = TryGetDebugInterface<Vortice.DXGI.Debug.IDXGIInfoQueue>())
                 {
                     queue?.SetBreakOnSeverity(Vortice.DXGI.DXGI.DebugAll, Vortice.DXGI.Debug.InfoQueueMessageSeverity.Corruption, true);
                     queue?.SetBreakOnSeverity(Vortice.DXGI.DXGI.DebugAll, Vortice.DXGI.Debug.InfoQueueMessageSeverity.Error, true);
@@ -183,6 +184,34 @@ namespace Renderer.Direct3D12
         {
             backBuffers.Dispose();
             disposeTracker.Dispose();
+
+            using (var queue = TryGetDebugInterface<Vortice.DXGI.Debug.IDXGIInfoQueue>())
+            {
+                queue?.SetBreakOnSeverity(Vortice.DXGI.DXGI.DebugAll, Vortice.DXGI.Debug.InfoQueueMessageSeverity.Warning, false);
+
+                using (var dxgiDebug = TryGetDebugInterface<Vortice.DXGI.Debug.IDXGIDebug>())
+                {
+                    dxgiDebug?.ReportLiveObjects(Vortice.DXGI.DXGI.DebugAll, Vortice.DXGI.Debug.ReportLiveObjectFlags.IgnoreInternal | Vortice.DXGI.Debug.ReportLiveObjectFlags.Detail);
+                }
+
+                var num = queue?.GetNumStoredMessages(Vortice.DXGI.DXGI.DebugAll);
+                if (num != null && num > 0)
+                {
+                    for (ulong index = 0; index < num; index++)
+                    {
+                        var message = queue!.GetMessage(Vortice.DXGI.DXGI.DebugAll, index);
+                        if (message.Severity == Vortice.DXGI.Debug.InfoQueueMessageSeverity.Info || message.Severity == Vortice.DXGI.Debug.InfoQueueMessageSeverity.Message) continue;
+                        Debugger.Break();
+                    }
+                }
+            }
+        }
+
+        private T? TryGetDebugInterface<T>()
+            where T : ComObject
+        {
+            if (Vortice.DXGI.DXGI.DXGIGetDebugInterface1<T>(out var obj).Success) return obj;
+            return null;
         }
 
         private const Vortice.Direct3D12.Feature Options5 = (Vortice.Direct3D12.Feature)27;
