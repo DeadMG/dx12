@@ -35,6 +35,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Renderer.Scene", "Renderer.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Renderer.Scene.Tests", "Renderer.Scene.Tests\Renderer.Scene.Tests.csproj", "{612BEE6B-F542-4D41-B821-ED873D110FF7}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Simulation.Physics.Tests", "Simulation.Physics.Tests\Simulation.Physics.Tests.csproj", "{7C1D5B0E-3A64-4F0B-9E57-2B8F1D6C94A3}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -237,6 +239,18 @@ Global
 		{612BEE6B-F542-4D41-B821-ED873D110FF7}.Release|x64.Build.0 = Release|Any CPU
 		{612BEE6B-F542-4D41-B821-ED873D110FF7}.Release|x86.ActiveCfg = Release|Any CPU
 		{612BEE6B-F542-4D41-B821-ED873D110FF7}.Release|x86.Build.0 = Release|Any CPU
+		{7C1D5B0E-3A64-4F0B-9E57-2B8F1D6C94A3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7C1D5B0E-3A64-4F0B-9E57-2B8F1D6C94A3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7C1D5B0E-3A64-4F0B-9E57-2B8F1D6C94A3}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{7C1D5B0E-3A64-4F0B-9E57-2B8F1D6C94A3}.Debug|x64.Build.0 = Debug|Any CPU
+		{7C1D5B0E-3A64-4F0B-9E57-2B8F1D6C94A3}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{7C1D5B0E-3A64-4F0B-9E57-2B8F1D6C94A3}.Debug|x86.Build.0 = Debug|Any CPU
+		{7C1D5B0E-3A64-4F0B-9E57-2B8F1D6C94A3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7C1D5B0E-3A64-4F0B-9E57-2B8F1D6C94A3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7C1D5B0E-3A64-4F0B-9E57-2B8F1D6C94A3}.Release|x64.ActiveCfg = Release|Any CPU
+		{7C1D5B0E-3A64-4F0B-9E57-2B8F1D6C94A3}.Release|x64.Build.0 = Release|Any CPU
+		{7C1D5B0E-3A64-4F0B-9E57-2B8F1D6C94A3}.Release|x86.ActiveCfg = Release|Any CPU
+		{7C1D5B0E-3A64-4F0B-9E57-2B8F1D6C94A3}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
