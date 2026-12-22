@@ -10,7 +10,6 @@ namespace Simulation.Physics.Tests
     /// Queries against trees with more than the 8 items that fit in one node.
     /// </summary>
     [TestFixture]
-    [Ignore("Octree loses items when a node subdivides, or overflows the stack if they are all in the most negative octant. The overflow kills the test run, so fix Octree before removing this.")]
     public class OctreeSubdivisionTests
     {
         private static readonly Vector3 volume = new Vector3(100);

@@ -7,11 +7,16 @@ namespace Simulation.Physics
     public class Octree<T>
         where T : IBoundable
     {
+        private const int MaxItemsPerNode = 8;
+
+        // Items in the same place can never be separated, so don't subdivide forever trying.
+        private const int MaxDepth = 16;
+
         private readonly OctreeNode rootNode;
 
         public Octree(IEnumerable<T> units, Vector3 volume)
         {
-            rootNode = new OctreeNode(new AABB { Start = -volume / 2, End = volume / 2 });
+            rootNode = new OctreeNode(AABB.FromPoints(-volume / 2, volume / 2), 0);
 
             foreach (var unit in units)
             {
@@ -28,15 +33,17 @@ namespace Simulation.Physics
             return results;
         }
 
-        private struct OctreeNode
+        private class OctreeNode
         {
             private readonly AABB boundingVolume;
+            private readonly int depth;
             private readonly HashSet<T> units = new HashSet<T>();
             private OctreeNode[]? childNodes;
 
-            public OctreeNode(AABB boundingVolume)
+            public OctreeNode(AABB boundingVolume, int depth)
             {
                 this.boundingVolume = boundingVolume;
+                this.depth = depth;
             }
 
             public void Intersect(HashSet<T> results, Ray ray)
@@ -84,7 +91,7 @@ namespace Simulation.Physics
                 // We may keep it here just to terminate the tree if no further subdivision is needed
                 if (childNodes == null)
                 {
-                    if (units.Count <= 7)
+                    if (units.Count < MaxItemsPerNode || depth == MaxDepth)
                     {
                         units.Add(unit);
                         return;
@@ -93,46 +100,14 @@ namespace Simulation.Physics
                     var center = boundingVolume.Center;
                     childNodes = new OctreeNode[]
                     {
-                        new OctreeNode(new AABB
-                        {
-                            Start = boundingVolume.Start,
-                            End = center,
-                        }),
-                        new OctreeNode(new AABB
-                        {
-                            Start = new Vector3(center.X, boundingVolume.Start.Y, boundingVolume.Start.Z),
-                            End = new Vector3(boundingVolume.End.X, center.Y, center.Z),
-                        }),
-                        new OctreeNode(new AABB
-                        {
-                            Start = new Vector3(boundingVolume.Start.X, center.Y, boundingVolume.Start.Z),
-                            End = new Vector3(center.X, boundingVolume.End.Y, center.Z),
-                        }),
-                        new OctreeNode(new AABB
-                        {
-                            Start = new Vector3(boundingVolume.Start.X, boundingVolume.Start.Y, center.Z),
-                            End = new Vector3(center.X, center.Y, boundingVolume.End.Z),
-                        }),
-                        new OctreeNode(new AABB
-                        {
-                            Start = new Vector3(boundingVolume.Start.X, center.Y, center.Z),
-                            End = new Vector3(center.X, boundingVolume.End.Y, boundingVolume.End.Z),
-                        }),
-                        new OctreeNode(new AABB
-                        {
-                            Start = new Vector3(center.X, boundingVolume.Start.Y, center.Z),
-                            End = new Vector3(boundingVolume.End.X, center.Y, boundingVolume.End.Z),
-                        }),
-                        new OctreeNode(new AABB
-                        {
-                            Start = new Vector3(center.X, center.Y, boundingVolume.Start.Z),
-                            End = new Vector3(boundingVolume.End.X, boundingVolume.End.Y, center.Z),
-                        }),
-                        new OctreeNode(new AABB
-                        {
-                            Start = center,
-                            End = boundingVolume.End,
-                        })
+                        new OctreeNode(AABB.FromPoints(boundingVolume.Start, center), depth + 1),
+                        new OctreeNode(AABB.FromPoints(new Vector3(center.X, boundingVolume.Start.Y, boundingVolume.Start.Z), new Vector3(boundingVolume.End.X, center.Y, center.Z)), depth + 1),
+                        new OctreeNode(AABB.FromPoints(new Vector3(boundingVolume.Start.X, center.Y, boundingVolume.Start.Z), new Vector3(center.X, boundingVolume.End.Y, center.Z)), depth + 1),
+                        new OctreeNode(AABB.FromPoints(new Vector3(boundingVolume.Start.X, boundingVolume.Start.Y, center.Z), new Vector3(center.X, center.Y, boundingVolume.End.Z)), depth + 1),
+                        new OctreeNode(AABB.FromPoints(new Vector3(boundingVolume.Start.X, center.Y, center.Z), new Vector3(center.X, boundingVolume.End.Y, boundingVolume.End.Z)), depth + 1),
+                        new OctreeNode(AABB.FromPoints(new Vector3(center.X, boundingVolume.Start.Y, center.Z), new Vector3(boundingVolume.End.X, center.Y, boundingVolume.End.Z)), depth + 1),
+                        new OctreeNode(AABB.FromPoints(new Vector3(center.X, center.Y, boundingVolume.Start.Z), new Vector3(boundingVolume.End.X, boundingVolume.End.Y, center.Z)), depth + 1),
+                        new OctreeNode(AABB.FromPoints(center, boundingVolume.End), depth + 1)
                     };
 
                     // Redistribute the existing contents
@@ -147,7 +122,7 @@ namespace Simulation.Physics
                 // If our AABB is contained wholly within any of our children, use that.
                 foreach (var child in childNodes)
                 {
-                    if (Collision.IsContainedWithin(unit.BoundingBox, boundingVolume))
+                    if (Collision.IsContainedWithin(unit.BoundingBox, child.boundingVolume))
                     {
                         child.Insert(unit);
                         return;
