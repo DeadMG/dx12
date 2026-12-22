@@ -9,10 +9,30 @@ namespace Simulation.Physics.Tests
     {
         private static readonly AABB box = AABB.FromPoints(new Vector3(1, 2, 3), new Vector3(5, 10, 15));
 
-        [Test]
-        public void FromPoints_SetsCenter()
+        private static void AssertBox(AABB actual, Vector3 start, Vector3 end, Vector3 center)
         {
-            Assert.That(box, Is.EqualTo(new AABB(new Vector3(1, 2, 3), new Vector3(5, 10, 15), new Vector3(3, 6, 9))));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(actual.Start, Is.EqualTo(start));
+                Assert.That(actual.End, Is.EqualTo(end));
+                Assert.That(actual.Center, Is.EqualTo(center));
+            }
+        }
+
+        [Test]
+        public void FromPoints_HasCenterBetweenThem()
+        {
+            AssertBox(box, new Vector3(1, 2, 3), new Vector3(5, 10, 15), new Vector3(3, 6, 9));
+        }
+
+        [Test]
+        public void FromPoints_AcceptsAnyOppositeCorners()
+        {
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(AABB.FromPoints(new Vector3(5, 10, 15), new Vector3(1, 2, 3)), Is.EqualTo(box));
+                Assert.That(AABB.FromPoints(new Vector3(1, 10, 3), new Vector3(5, 2, 15)), Is.EqualTo(box));
+            }
         }
 
         [Test]
@@ -36,7 +56,7 @@ namespace Simulation.Physics.Tests
         {
             var vertex = new Vector3(1, 2, 3);
 
-            Assert.That(AABB.FromVertices(new[] { vertex }), Is.EqualTo(new AABB(vertex, vertex, vertex)));
+            AssertBox(AABB.FromVertices(new[] { vertex }), vertex, vertex, vertex);
         }
 
         [Test]
