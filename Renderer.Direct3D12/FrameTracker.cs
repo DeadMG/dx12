@@ -36,6 +36,7 @@ namespace Renderer.Direct3D12
                 {
                     if (fence.CompletedValue >= next.FenceId)
                     {
+                        frames.Dequeue();
                         return next.Resources.Reset();
                     }
                 }
