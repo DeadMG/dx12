@@ -8,7 +8,6 @@ namespace Renderer.Scene
 {
     public class FrameGraphCalculator
     {
-        private readonly static GraphResourceKey tlasKey = new GraphResourceKey { Description = "TLAS", Id = Guid.NewGuid() };
         private readonly static GraphResourceKey albedoKey = new GraphResourceKey { Description = "Raytrace albedo", Id = Guid.NewGuid() };
         private readonly static GraphResourceKey raytraceColourKey = new GraphResourceKey { Description = "Raytrace colour", Id = Guid.NewGuid() };
         private readonly static GraphResourceKey depthNormalKey = new GraphResourceKey { Description = "Depth normal", Id = Guid.NewGuid() };
@@ -43,17 +42,10 @@ namespace Renderer.Scene
 
         private IEnumerable<IGraphOperation> RaytracePass(IGraphResource target, RaytracePass pass)
         {
-            var tlas = new PrepareTLASOperation
-            {
-                TLAS = new GraphResource { Type = new ASGraphResourceType { }, Key = tlasKey },
-                Id = "Build main TLAS",
-                Volume = pass.Volume,
-                Camera = pass.Camera,
-            };
-
             var raytrace = new RaytraceOperation
             {
-                TLAS = tlas.TLAS,
+                Volume = pass.Volume,
+                Camera = pass.Camera,
                 OutputAlbedo = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R8G8B8A8_UNorm }, Key = albedoKey },
                 OutputColour = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.BackBufferFormat }, Key = raytraceColourKey },
                 OutputDepthNormal = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R32G32_Uint }, Key = depthNormalKey },
@@ -62,7 +54,7 @@ namespace Renderer.Scene
 
             var copy = new CopyOperation { Source = raytrace.OutputColour, Destination = target, Id = "Copy raytrace output" };
 
-            return [tlas, raytrace, copy];
+            return [raytrace, copy];
         }
 
         private IGraphOperation DrawUIPass(IGraphResource target, DrawUIPass pass)
