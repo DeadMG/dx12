@@ -13,7 +13,7 @@ namespace Renderer.Direct3D12.Graph
 
         public void Execute(GraphExecutionContext context)
         {
-            context.Resources.Permanent.CommandList.CopyResource(
+            context.Resources.CommandList.CopyResource(
                 context.GraphResourceMapping[copy.Destination],
                 context.GraphResourceMapping[copy.Source]);
         }

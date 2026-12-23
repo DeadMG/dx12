@@ -4,7 +4,6 @@ using System.Linq;
 using Data.Space;
 using Renderer.Direct3D12.Shaders;
 using Renderer.Direct3D12.Shaders.Data;
-using System.Resources;
 using Util;
 
 namespace Renderer.Direct3D12.UIDraw
@@ -18,10 +17,11 @@ namespace Renderer.Direct3D12.UIDraw
         private readonly Shaders.Rasteriser.SingleColourLine.RasterVertex lineVertexShader;
         private readonly Vortice.Direct3D12.ID3D12PipelineState trianglePipelineState;
         private readonly Vortice.Direct3D12.ID3D12PipelineState linePipelineState;
+        private readonly Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList;
 
-        public UIRenderer(PermanentResources permanent, Vortice.DXGI.Format renderTargetFormat)
+        public UIRenderer(Vortice.Direct3D12.ID3D12Device10 device, Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList, Vortice.DXGI.Format renderTargetFormat)
         {
-            var device = permanent.Device;
+            this.commandList = commandList;
             trianglePixelShader = tracker.Track(new Shaders.Rasteriser.SingleColourTriangle.RasterPixel(device));
             triangleVertexShader = tracker.Track(new Shaders.Rasteriser.SingleColourTriangle.RasterVertex(device));
 
@@ -35,8 +35,6 @@ namespace Renderer.Direct3D12.UIDraw
 
         public void Draw(FrameResources resources, ScreenSize size, Vortice.Direct3D12.ID3D12Resource renderTarget, IList<IDrawOperation> operations)
         {
-            var commandList = resources.Permanent.CommandList;
-
             var triangles = operations.OfType<DrawClipTriangle>().Select(x => new RasterTriangle { A = x.A, B = x.B, C = x.C, Colour = (x.Brush as SolidBrush).Colour.AsVector() }).ToArray();
 
             if (triangles.Length > 0)
@@ -59,8 +57,6 @@ namespace Renderer.Direct3D12.UIDraw
         private void RasterPrimitives<Params>(FrameResources resources, ScreenSize size, Vortice.Direct3D12.ID3D12PipelineState state, IRasteriserShader vertexShader, Vortice.Direct3D.PrimitiveTopology topology, Vortice.Direct3D12.ID3D12Resource renderTarget,  uint instances, Params shaderParams)
             where Params : unmanaged
         {
-            var commandList = resources.Permanent.CommandList;
-
             commandList.SetDescriptorHeaps(resources.HeapAccumulator.GetHeaps());
 
             commandList.SetPipelineState(state);

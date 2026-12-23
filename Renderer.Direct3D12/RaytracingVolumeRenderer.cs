@@ -24,18 +24,23 @@ namespace Renderer.Direct3D12
         private readonly Shaders.Raytrace.Miss.RadianceMiss radianceMiss;
 
         private readonly Shaders.ObjectStep objectStep;
+        private readonly Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList;
+        private readonly MapResourceCache mapResourceCache;
 
         private int frameCount = 0;
 
-        public RaytracingVolumeRenderer(PermanentResources permanentResources)
+        public RaytracingVolumeRenderer(Vortice.Direct3D12.ID3D12Device10 device, Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList, MeshResourceCache meshResourceCache, MapResourceCache mapResourceCache)
         {
-            objectRadiance = disposeTracker.Track(new Shaders.Raytrace.Hit.ObjectRadiance(permanentResources.Device));
-            cameraShader = disposeTracker.Track(new Shaders.Raytrace.RayGen.Camera(permanentResources.Device));
-            radianceMiss = disposeTracker.Track(new Shaders.Raytrace.Miss.RadianceMiss(permanentResources.Device));
+            this.commandList = commandList;
+            this.mapResourceCache = mapResourceCache;
 
-            objectStep = disposeTracker.Track(new Shaders.ObjectStep(maxRays, objectRadiance));
+            objectRadiance = disposeTracker.Track(new Shaders.Raytrace.Hit.ObjectRadiance(device));
+            cameraShader = disposeTracker.Track(new Shaders.Raytrace.RayGen.Camera(device));
+            radianceMiss = disposeTracker.Track(new Shaders.Raytrace.Miss.RadianceMiss(device));
 
-            emptyGlobalSignature = disposeTracker.Track(permanentResources.Device.CreateRootSignature(new Vortice.Direct3D12.RootSignatureDescription1(Vortice.Direct3D12.RootSignatureFlags.ConstantBufferViewShaderResourceViewUnorderedAccessViewHeapDirectlyIndexed))).Name("Empty global signature");
+            objectStep = disposeTracker.Track(new Shaders.ObjectStep(meshResourceCache, maxRays, objectRadiance));
+
+            emptyGlobalSignature = disposeTracker.Track(device.CreateRootSignature(new Vortice.Direct3D12.RootSignatureDescription1(Vortice.Direct3D12.RootSignatureFlags.ConstantBufferViewShaderResourceViewUnorderedAccessViewHeapDirectlyIndexed))).Name("Empty global signature");
 
             var shaderConfigSubobject = new Vortice.Direct3D12.StateSubObject(new Vortice.Direct3D12.RaytracingShaderConfig { MaxAttributeSizeInBytes = 8, MaxPayloadSizeInBytes = 4 });
             var globalSignatureSubobject = new Vortice.Direct3D12.StateSubObject(new Vortice.Direct3D12.GlobalRootSignature(emptyGlobalSignature));
@@ -46,7 +51,7 @@ namespace Renderer.Direct3D12
                 new Vortice.Direct3D12.StateSubObject(new Vortice.Direct3D12.RaytracingPipelineConfig(maxRays))
             ];
 
-            state = disposeTracker.Track(permanentResources.Device.CreateStateObject(new Vortice.Direct3D12.StateObjectDescription(Vortice.Direct3D12.StateObjectType.RaytracingPipeline,
+            state = disposeTracker.Track(device.CreateStateObject(new Vortice.Direct3D12.StateObjectDescription(Vortice.Direct3D12.StateObjectType.RaytracingPipeline,
                 RaytracingShaders.SelectMany(s => s.CreateStateObjects())
                     .Concat(fixedSubobjects)
                     .Concat(objectStep.CreateStateObjects())
@@ -69,7 +74,6 @@ namespace Renderer.Direct3D12
             };
 
             var shaderTable = new ShaderBindingTable(stateObjectProperties);
-            var commandList = context.Resources.Permanent.CommandList;
 
             var tlasReservation = heap.ReserveRaytracingStructure();
                 
@@ -110,7 +114,7 @@ namespace Renderer.Direct3D12
 
         private void AddMissShader(Volume volume, Camera camera, ShaderBindingTable shaderTable, RaytraceOutputs outputs, FrameResources resources)
         {
-            var mapData = resources.Permanent.MapResourceCache.Get(volume.Map, resources);
+            var mapData = mapResourceCache.Get(volume.Map, resources);
 
             var parameters = new Shaders.Data.StarfieldParameters
             {

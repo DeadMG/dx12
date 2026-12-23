@@ -13,7 +13,7 @@ namespace Renderer.Direct3D12.Graph
 
         public void Execute(GraphExecutionContext context)
         {
-            context.Resources.Permanent.CommandList.ClearRenderTargetView(
+            context.Resources.CommandList.ClearRenderTargetView(
                 context.Resources.HeapAccumulator.AddRenderTargetView(context.GraphResourceMapping[clear.Target]), 
                 clear.ClearColour.AsColour4());
         }

@@ -15,11 +15,13 @@ namespace Renderer.Direct3D12.Shaders
         private readonly uint maxRays;
         private readonly Raytrace.Hit.ObjectRadiance objectRadiance;
         private readonly RandomNumberGenerator rng;
+        private readonly MeshResourceCache meshResourceCache;
 
         private readonly string objectHitGroup = "ObjectHitGroup";
 
-        public ObjectStep(uint maxRays, Raytrace.Hit.ObjectRadiance objectRadiance)
+        public ObjectStep(MeshResourceCache meshResourceCache, uint maxRays, Raytrace.Hit.ObjectRadiance objectRadiance)
         {
+            this.meshResourceCache = meshResourceCache;
             this.maxRays = maxRays;
             this.objectRadiance = objectRadiance;
             this.rng = disposeTracker.Track(RandomNumberGenerator.Create());
@@ -84,7 +86,7 @@ namespace Renderer.Direct3D12.Shaders
 
         private int PrepareMeshHitGroup(Camera camera, ShaderBindingTable shaderTable, uint lightIndex, uint tlasIndex, RaytraceOutputs outputs, float ambientLight, Mesh mesh, FrameResources resources)
         {
-            var meshData = resources.Permanent.MeshResourceCache.Load(mesh, resources);
+            var meshData = meshResourceCache.Load(mesh, resources);
 
             var parameters = new Data.ObjectRadianceParameters
             {
@@ -124,7 +126,7 @@ namespace Renderer.Direct3D12.Shaders
 
         private BufferView GetBLAS(string name, Mesh mesh, FrameResources resources)
         {
-            return resources.Permanent.MeshResourceCache.Load(mesh, resources).BLAS;
+            return meshResourceCache.Load(mesh, resources).BLAS;
         }
 
         private struct InstanceDescription

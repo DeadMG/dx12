@@ -106,4 +106,20 @@ namespace Renderer.Direct3D12
             public uint CurrentUsage = 0;
         }
     }
+
+    class ReadonlyPool : BufferPool
+    {
+        public ReadonlyPool(Vortice.Direct3D12.ID3D12Device10 device)
+            : base(device, 10 * 1024 * 1024, Vortice.Direct3D12.HeapType.Default, Vortice.Direct3D12.ResourceFlags.None, "Permanent readonly")
+        {
+        }
+    }
+
+    class BLASPool : RTASPool
+    {
+        public BLASPool(Vortice.Direct3D12.ID3D12Device10 device)
+            : base(device, 10 * 1024 * 1024, "Permanent BLAS")
+        {
+        }
+    }
 }

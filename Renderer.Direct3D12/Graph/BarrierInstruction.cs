@@ -18,7 +18,7 @@ namespace Renderer.Direct3D12.Graph
         {
             if (barrier.Resource.Type is TextureResourceType)
             {
-                context.Resources.Permanent.CommandList.Barrier(new Vortice.Direct3D12.BarrierGroup([
+                context.Resources.CommandList.Barrier(new Vortice.Direct3D12.BarrierGroup([
                     new Vortice.Direct3D12.TextureBarrier
                     {
                         Resource = context.GraphResourceMapping[barrier.Resource],

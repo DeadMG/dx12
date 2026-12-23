@@ -11,6 +11,12 @@ namespace Renderer.Direct3D12
     internal class MeshResourceCache
     {
         private readonly Dictionary<Mesh, MeshData> cache = new Dictionary<Mesh, MeshData>();
+        private readonly BLASPool blasPool;
+
+        public MeshResourceCache(BLASPool blasPool)
+        {
+            this.blasPool = blasPool;
+        }
 
         public MeshData Load(Mesh mesh, FrameResources frameResources)
         {
@@ -22,12 +28,12 @@ namespace Renderer.Direct3D12
             var totalPower = mesh.Triangles.Sum(t => Power(mesh, t));
 
             var vertexBuffer = frameResources.TransferToUpload(vertices);
-            var triangleBuffer = frameResources.Permanent.UploadReadonly(frameResources.UploadBufferPool, triangles);
+            var triangleBuffer = frameResources.UploadReadonly(triangles);
 
             // The documentation states that this needs only natural alignment. nVidia actually requires 16 alignment.
             var indexBuffer = frameResources.TransferToUpload(mesh.Triangles.SelectMany(m => m.Vertices).ToArray(), 16);
 
-            var blas = frameResources.BuildAS(frameResources.Permanent.BLASPool, new Vortice.Direct3D12.BuildRaytracingAccelerationStructureInputs
+            var blas = frameResources.BuildAS(blasPool, new Vortice.Direct3D12.BuildRaytracingAccelerationStructureInputs
             {
                 DescriptorsCount = 1,
                 GeometryDescriptions =

@@ -13,8 +13,8 @@
 
         public void Execute(GraphExecutionContext context)
         {
-            context.Resources.Permanent.CommandList.Close();
-            directQueue.ExecuteCommandList(context.Resources.Permanent.CommandList);
+            context.Resources.CommandList.Close();
+            directQueue.ExecuteCommandList(context.Resources.CommandList);
             swapChain.Present(1, Vortice.DXGI.PresentFlags.None);
         }
     }

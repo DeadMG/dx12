@@ -22,7 +22,7 @@ namespace Renderer.Direct3D12.Graph
         {
             if (begin.Resource.Type is TextureResourceType texture)
             {
-                context.GraphResourceMapping[begin.Resource] = context.Resources.DisposeOnFrameEnd(context.Resources.Permanent.Device.CreateCommittedResource3<Vortice.Direct3D12.ID3D12Resource>(
+                context.GraphResourceMapping[begin.Resource] = context.Resources.DisposeOnFrameEnd(context.Resources.Device.CreateCommittedResource3<Vortice.Direct3D12.ID3D12Resource>(
                     Vortice.Direct3D12.HeapProperties.DefaultHeapProperties,
                     Vortice.Direct3D12.HeapFlags.None,
                     Description(context.ScreenSize, texture),

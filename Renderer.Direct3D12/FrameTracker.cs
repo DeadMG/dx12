@@ -12,15 +12,19 @@ namespace Renderer.Direct3D12
         private readonly object queueLock = new object();
         private ulong fenceValue = 0;
 
-        private readonly PermanentResources resources;
         private readonly Vortice.Direct3D12.ID3D12Fence fence;
         private readonly Vortice.Direct3D12.ID3D12CommandQueue directQueue;
+        private readonly Vortice.Direct3D12.ID3D12Device10 device;
+        private readonly Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList;
+        private readonly ReadonlyPool readonlyPool;
 
-        public FrameTracker(PermanentResources resources, Vortice.Direct3D12.ID3D12CommandQueue directQueue, Vortice.Direct3D12.ID3D12Fence fence)
+        public FrameTracker(Vortice.Direct3D12.ID3D12CommandQueue directQueue, Vortice.Direct3D12.ID3D12Fence fence, Vortice.Direct3D12.ID3D12Device10 device, Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList, ReadonlyPool readonlyPool)
         {
-            this.resources = resources;
             this.fence = fence;
             this.directQueue = directQueue;
+            this.device = device;
+            this.commandList = commandList;
+            this.readonlyPool = readonlyPool;
         }
 
         public FrameLease Get()
@@ -41,7 +45,7 @@ namespace Renderer.Direct3D12
                     }
                 }
 
-                return tracker.Track(new FrameResources(resources).Reset());
+                return tracker.Track(new FrameResources(device, commandList, readonlyPool).Reset());
             }
         }
 

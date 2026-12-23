@@ -25,9 +25,13 @@ namespace Renderer.Direct3D12
         private readonly Vortice.Direct3D12.ID3D12CommandQueue directCommandQueue;
         private readonly Vortice.Direct3D12.ID3D12Fence fence;
         private readonly RaytracingVolumeRenderer raytraceVolumeRenderer;
-        private readonly PermanentResources permanentResources;
         private readonly UIRenderer uIRenderer;
         private readonly GraphExecutor graphExecutor;
+        private readonly Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList;
+        private readonly ReadonlyPool readonlyPool;
+        private readonly BLASPool blasPool;
+        private readonly MapResourceCache mapResourceCache;
+        private readonly MeshResourceCache meshResourceCache;
 
         private BackBuffers backBuffers;
 
@@ -121,12 +125,18 @@ namespace Renderer.Direct3D12
 
             var model = device.CheckHighestShaderModel(Vortice.Direct3D12.ShaderModel.HighestShaderModel);
 
-            permanentResources = disposeTracker.Track(new PermanentResources(device));
-            frameTracker = disposeTracker.Track(new FrameTracker(permanentResources, directCommandQueue, fence));
+            commandList = disposeTracker.Track(device.CreateCommandList1<Vortice.Direct3D12.ID3D12GraphicsCommandList7>(Vortice.Direct3D12.CommandListType.Direct));
+            readonlyPool = disposeTracker.Track(new ReadonlyPool(device));
+            blasPool = disposeTracker.Track(new BLASPool(device));
+
+            meshResourceCache = new MeshResourceCache(blasPool);
+            mapResourceCache = new MapResourceCache();
+
+            frameTracker = disposeTracker.Track(new FrameTracker(directCommandQueue, fence, device, commandList, readonlyPool));
             backBuffers = new BackBuffers(swapChain);
       
-            raytraceVolumeRenderer = disposeTracker.Track(new RaytracingVolumeRenderer(permanentResources));
-            uIRenderer = disposeTracker.Track(new UIRenderer(permanentResources, swapChain.Description1.Format));
+            raytraceVolumeRenderer = disposeTracker.Track(new RaytracingVolumeRenderer(device, commandList, meshResourceCache, mapResourceCache));
+            uIRenderer = disposeTracker.Track(new UIRenderer(device, commandList, swapChain.Description1.Format));
             graphExecutor = new GraphExecutor(swapChain.Description1.Format, directCommandQueue, swapChain, uIRenderer, raytraceVolumeRenderer);
         }
 

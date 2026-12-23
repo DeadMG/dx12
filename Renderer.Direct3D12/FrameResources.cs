@@ -9,19 +9,25 @@ namespace Renderer.Direct3D12
         private readonly DescriptorHeapAccumulator heapAccumulator;
         private readonly Vortice.Direct3D12.ID3D12CommandAllocator directCommandAllocator;
         private readonly FrameUploadBufferPool uploadBufferPool;
-        private readonly PermanentResources resources;
         private readonly FrameTLASPool frameTlasPool;
         private readonly FrameUnorderedAccessPool frameUnorderedAccessPool;
+        private readonly Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList;
+        private readonly Vortice.Direct3D12.ID3D12Device10 device;
+        private readonly ReadonlyPool readonlyPool;
+
         private DisposeTracker perFrameTracker = new DisposeTracker();
 
-        public FrameResources(PermanentResources resources)
+        public FrameResources(Vortice.Direct3D12.ID3D12Device10 device, Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList, ReadonlyPool readonlyPool)
         {
-            this.resources = resources;
-            frameUnorderedAccessPool = disposeTracker.Track(new FrameUnorderedAccessPool(Permanent.Device));
-            frameTlasPool = disposeTracker.Track(new FrameTLASPool(Permanent.Device));
-            heapAccumulator = disposeTracker.Track(new DescriptorHeapAccumulator(Permanent.Device));
-            directCommandAllocator = disposeTracker.Track(Permanent.Device.CreateCommandAllocator(Vortice.Direct3D12.CommandListType.Direct)).Name("Frame direct allocator");
-            uploadBufferPool = disposeTracker.Track(new FrameUploadBufferPool(Permanent.Device));
+            this.commandList = commandList;
+            this.device = device;
+            this.readonlyPool = readonlyPool;
+
+            frameUnorderedAccessPool = disposeTracker.Track(new FrameUnorderedAccessPool(device));
+            frameTlasPool = disposeTracker.Track(new FrameTLASPool(device));
+            heapAccumulator = disposeTracker.Track(new DescriptorHeapAccumulator(device));
+            directCommandAllocator = disposeTracker.Track(device.CreateCommandAllocator(Vortice.Direct3D12.CommandListType.Direct)).Name("Frame direct allocator");
+            uploadBufferPool = disposeTracker.Track(new FrameUploadBufferPool(device));
         }
 
         public FrameResources Reset()
@@ -31,13 +37,14 @@ namespace Renderer.Direct3D12
             uploadBufferPool.Reset();
             frameTlasPool.Reset();
             frameUnorderedAccessPool.Reset();
-            Permanent.CommandList.Reset(DirectCommandAllocator);
+            commandList.Reset(DirectCommandAllocator);
             perFrameTracker.Dispose();
             perFrameTracker = new DisposeTracker();
             return this;
         }
 
-        public PermanentResources Permanent => resources;
+        public Vortice.Direct3D12.ID3D12Device10 Device => device;
+        public Vortice.Direct3D12.ID3D12GraphicsCommandList7 CommandList => commandList;
         public DescriptorHeapAccumulator HeapAccumulator => heapAccumulator;
         public Vortice.Direct3D12.ID3D12CommandAllocator DirectCommandAllocator => directCommandAllocator;
         public FrameUploadBufferPool UploadBufferPool => uploadBufferPool;
@@ -74,17 +81,17 @@ namespace Renderer.Direct3D12
         {
             var buffer = TransferToUpload<T>(items, alignment);
             var uaBuffer = frameUnorderedAccessPool.AllocateFor(items, alignment);
-            Permanent.CommandList.CopyBufferRegion(uaBuffer.Resource, uaBuffer.StartOffset, buffer.Resource, buffer.StartOffset, buffer.Size);
+            commandList.CopyBufferRegion(uaBuffer.Resource, uaBuffer.StartOffset, buffer.Resource, buffer.StartOffset, buffer.Size);
             return uaBuffer;
         }
 
         public BufferView BuildAS(RTASPool asPool, Vortice.Direct3D12.BuildRaytracingAccelerationStructureInputs asDesc)
         {
-            var prebuild = Permanent.Device.GetRaytracingAccelerationStructurePrebuildInfo(asDesc);
+            var prebuild = device.GetRaytracingAccelerationStructurePrebuildInfo(asDesc);
             var scratch = frameUnorderedAccessPool.Allocate(256, (uint)prebuild.ScratchDataSizeInBytes, 1);
             var result = asPool.Allocate(256, (uint)prebuild.ResultDataMaxSizeInBytes, 1);
 
-            Permanent.CommandList.BuildRaytracingAccelerationStructure(new Vortice.Direct3D12.BuildRaytracingAccelerationStructureDescription
+            commandList.BuildRaytracingAccelerationStructure(new Vortice.Direct3D12.BuildRaytracingAccelerationStructureDescription
             {
                 DestinationAccelerationStructureData = result.GPUVirtualAddress,
                 ScratchAccelerationStructureData = scratch.GPUVirtualAddress,
@@ -92,7 +99,7 @@ namespace Renderer.Direct3D12
                 SourceAccelerationStructureData = 0,
             });
 
-            Permanent.CommandList.Barrier(new Vortice.Direct3D12.BarrierGroup([
+            commandList.Barrier(new Vortice.Direct3D12.BarrierGroup([
                 new Vortice.Direct3D12.BufferBarrier
                 {
                     Resource = result.Resource,
@@ -108,6 +115,22 @@ namespace Renderer.Direct3D12
             ]));
 
             return result;
+        }
+
+        public BufferView UploadReadonly<T>(T[] items)
+            where T : unmanaged
+        {
+            return UploadReadonly(new ReadOnlySpan<T>(items));
+        }
+
+        public BufferView UploadReadonly<T>(ReadOnlySpan<T> items)
+            where T : unmanaged
+        {
+            var uploadBuffer = uploadBufferPool.AllocateFor(items);
+            uploadBuffer.Resource.SetData(items, (int)uploadBuffer.StartOffset);
+            var defaultBuffer = readonlyPool.AllocateFor(items);
+            commandList.CopyBufferRegion(defaultBuffer.Resource, defaultBuffer.StartOffset, uploadBuffer.Resource, uploadBuffer.StartOffset, uploadBuffer.Size);
+            return defaultBuffer;
         }
 
         public void Dispose()
