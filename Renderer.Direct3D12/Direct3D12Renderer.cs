@@ -214,32 +214,6 @@ namespace Renderer.Direct3D12
             return null;
         }
 
-        private const Vortice.Direct3D12.Feature Options5 = (Vortice.Direct3D12.Feature)27;
-
-        // Surprising the compiler doesn't consider ref obj as a possible write
-        private struct Direct3D12Options5
-        {
-#pragma warning disable CS0649 // Field is never assigned to, and will always have its default value 0
-            public uint SRVOnlyTiledResourceTier3;
-            public D3D12_RENDER_PASS_TIER RenderPassesTier;
-            public Direct3D12RaytracingTier RaytracingTier;
-#pragma warning restore CS0649
-        }
-
-        private enum D3D12_RENDER_PASS_TIER : uint
-        {
-            Tier0 = 0,
-            Tier1 = 1,
-            Tier2 = 2
-        }
-
-        private enum Direct3D12RaytracingTier : uint
-        {
-            NotSupported = 0,
-            Tier1_0 = 10,
-            Tier1_1 = 11
-        }
-
 #if DEBUG
         private bool Debug => true;
 #else
