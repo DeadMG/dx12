@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Threading.Tasks;
-using Data.Mesh;
+﻿using System.Threading.Tasks;
 
 namespace Platform.Contracts
 {
@@ -8,6 +6,6 @@ namespace Platform.Contracts
     {
         public Task OneTimeInitialisation();
         public IWindow CreateWindow();
-        public Task<IRenderer> CreateRenderer(IWindow window, Options options, IEnumerable<Mesh> meshes);
+        public Task<IRenderer> CreateRenderer(IWindow window, Options options);
     }
 }

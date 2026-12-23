@@ -2,7 +2,7 @@
 
 namespace Renderer.FrameGraph.Instructions
 {
-    public class Present : IGraphInstruction
+    public class PresentInstruction : IGraphInstruction
     {
         public required IGraphResource Target { get; init; }
     }

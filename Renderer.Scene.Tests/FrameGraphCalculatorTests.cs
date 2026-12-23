@@ -25,7 +25,7 @@ namespace Renderer.Scene.Tests
 
         private static readonly DrawUIPass drawUI = new DrawUIPass { Drawer = new NullDrawer() };
 
-        private static Graph Build(RaytracePass? raytracePass, DrawUIPass? drawUIPass) =>
+        private static FrameGraphDefinition Build(RaytracePass? raytracePass, DrawUIPass? drawUIPass) =>
             new FrameGraphCalculator().GetFrameGraph(new FramePasses { Raytrace = raytracePass, DrawUI = drawUIPass });
 
         [Test]

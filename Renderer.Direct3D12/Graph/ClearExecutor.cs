@@ -2,11 +2,11 @@
 
 namespace Renderer.Direct3D12.Graph
 {
-    internal class ClearInstruction : ID3D12GraphInstruction
+    internal class ClearExecutor : IGraphInstructionExecutor
     {
         private readonly ClearOperation clear;
 
-        public ClearInstruction(ClearOperation clear)
+        public ClearExecutor(ClearOperation clear)
         {
             this.clear = clear;
         }

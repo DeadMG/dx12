@@ -3,7 +3,7 @@
 namespace Renderer.FrameGraph.Instructions
 {
     // Note that From/To MAY be the same value.
-    public class Barrier : IGraphInstruction
+    public class BarrierInstruction : IGraphInstruction
     {
         public required IGraphResource Resource { get; init; }
 

@@ -12,6 +12,7 @@ using SharpGen.Runtime;
 using System.Runtime.InteropServices;
 using Util;
 using System.Diagnostics;
+using Renderer.FrameGraph.Definitions;
 
 namespace Renderer.Direct3D12
 {
@@ -34,7 +35,7 @@ namespace Renderer.Direct3D12
 
         private BackBuffers backBuffers;
 
-        public Direct3D12Renderer(IntPtr hWnd, ScreenSize size, Options options, IEnumerable<Mesh> meshes)
+        public Direct3D12Renderer(IntPtr hWnd, ScreenSize size, Options options)
         {
             if (options.PIX)
             {
@@ -127,7 +128,7 @@ namespace Renderer.Direct3D12
             commandList = disposeTracker.Track(device.CreateCommandList1<Vortice.Direct3D12.ID3D12GraphicsCommandList7>(Vortice.Direct3D12.CommandListType.Direct));
             readonlyPool = disposeTracker.Track(new ReadonlyPool(device));
 
-            meshResourceCache = new MeshResourceCache(device);
+            meshResourceCache = disposeTracker.Track(new MeshResourceCache(device));
             mapResourceCache = new MapResourceCache();
 
             frameTracker = disposeTracker.Track(new FrameTracker(directCommandQueue, fence, device, commandList, readonlyPool));
@@ -150,7 +151,7 @@ namespace Renderer.Direct3D12
             backBuffers = new BackBuffers(swapChain);
         }
 
-        public Task Render(ScreenSize size, FramePasses passes)
+        public Task Render(ScreenSize size, FrameGraphDefinition graph)
         {
             return Task.Run(async () =>
             {
@@ -162,7 +163,6 @@ namespace Renderer.Direct3D12
                     {
                         var currentBuffer = backBuffers.backBuffers[swapChain.CurrentBackBufferIndex];
 
-                        var graph = new FrameGraphCalculator().GetFrameGraph(passes);
                         var analysis = new FrameGraphAnalyzer().Analyze(graph);
 
                         graphExecutor.Execute(currentBuffer, size, frameLease.Resources, analysis);

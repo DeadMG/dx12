@@ -23,24 +23,24 @@ namespace Renderer.FrameGraph.Tests
             {
                 switch (instruction)
                 {
-                    case BeginResourceLifetime begin:
+                    case BeginResourceLifetimeInstruction begin:
                         Assert.That(dead, Does.Not.Contain(begin.Resource), $"{begin.Resource.Key.Description} was begun after it ended");
                         Assert.That(alive.Add(begin.Resource), Is.True, $"{begin.Resource.Key.Description} was begun twice");
                         break;
-                    case EndResourceLifetime end:
+                    case EndResourceLifetimeInstruction end:
                         Assert.That(alive.Remove(end.Resource), Is.True, $"{end.Resource.Key.Description} was ended while not alive");
                         dead.Add(end.Resource);
                         break;
-                    case Barrier barrier:
+                    case BarrierInstruction barrier:
                         Assert.That(IsAlive(barrier.Resource), Is.True, $"Barrier on {barrier.Resource.Key.Description} outside its lifetime");
                         break;
-                    case ExecuteOperation execute:
+                    case ExecuteOperationInstruction execute:
                         foreach (var access in execute.Operation.ResourceAccesses)
                         {
                             Assert.That(IsAlive(access.Resource), Is.True, $"{execute.Operation.Id} used {access.Resource.Key.Description} outside its lifetime");
                         }
                         break;
-                    case Present present:
+                    case PresentInstruction present:
                         Assert.That(IsAlive(present.Target), Is.True, "Presented a resource that is not alive");
                         break;
                 }

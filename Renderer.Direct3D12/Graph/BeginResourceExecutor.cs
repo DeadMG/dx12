@@ -5,13 +5,13 @@ using System;
 
 namespace Renderer.Direct3D12.Graph
 {
-    internal class BeginResourceInstruction : ID3D12GraphInstruction
+    internal class BeginResourceExecutor : IGraphInstructionExecutor
     {
-        private readonly BeginResourceLifetime begin;
+        private readonly BeginResourceLifetimeInstruction begin;
         private readonly bool isUAV;
         private readonly Vortice.DXGI.Format backBufferFormat;
 
-        public BeginResourceInstruction(Vortice.DXGI.Format backBufferFormat, BeginResourceLifetime begin, bool isUAV)
+        public BeginResourceExecutor(Vortice.DXGI.Format backBufferFormat, BeginResourceLifetimeInstruction begin, bool isUAV)
         {
             this.begin = begin;
             this.isUAV = isUAV;

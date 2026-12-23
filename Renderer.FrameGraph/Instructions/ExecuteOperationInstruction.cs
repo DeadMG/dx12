@@ -2,7 +2,7 @@
 
 namespace Renderer.FrameGraph.Instructions
 {
-    public class ExecuteOperation : IGraphInstruction
+    public class ExecuteOperationInstruction : IGraphInstruction
     {
         public required IGraphOperation Operation { get; init; }
     }

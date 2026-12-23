@@ -3,12 +3,12 @@ using Renderer.Scene.Operations;
 
 namespace Renderer.Direct3D12.Graph
 {
-    internal class RasterUIInstruction : ID3D12GraphInstruction
+    internal class RasterUIExecutor : IGraphInstructionExecutor
     {
         private readonly RasterOperation raster;
         private readonly UIRenderer renderer;
 
-        public RasterUIInstruction(RasterOperation raster, UIRenderer renderer)
+        public RasterUIExecutor(RasterOperation raster, UIRenderer renderer)
         {
             this.raster = raster;
             this.renderer = renderer;

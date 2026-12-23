@@ -12,7 +12,7 @@ namespace Renderer.Scene
         private readonly static GraphResourceKey raytraceColourKey = new GraphResourceKey { Description = "Raytrace colour", Id = Guid.NewGuid() };
         private readonly static GraphResourceKey depthNormalKey = new GraphResourceKey { Description = "Depth normal", Id = Guid.NewGuid() };
 
-        public Graph GetFrameGraph(FramePasses passes)
+        public FrameGraphDefinition GetFrameGraph(FramePasses passes)
         {
             var backBuffer = new BackBufferResource();
 
@@ -32,7 +32,7 @@ namespace Renderer.Scene
                 presentDependencies.Add(DrawUIPass(backBuffer, passes.DrawUI));
             }
 
-            return new Graph
+            return new FrameGraphDefinition
             {
                 Operations = presentDependencies.ToArray(),
                 Output = backBuffer,

@@ -2,8 +2,9 @@
 
 namespace Renderer.FrameGraph.Instructions
 {
-    public class EndResourceLifetime : IGraphInstruction
+    public class BeginResourceLifetimeInstruction : IGraphInstruction
     {
         public required GraphResource Resource { get; init; }
+        public required ResourceAccessType Access { get; init; } 
     }
 }

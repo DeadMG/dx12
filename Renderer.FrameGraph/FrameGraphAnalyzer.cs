@@ -8,7 +8,7 @@ namespace Renderer.FrameGraph
 {
     public class FrameGraphAnalyzer
     {
-        public FrameGraphAnalysis Analyze(Graph graph)
+        public FrameGraphAnalysis Analyze(FrameGraphDefinition graph)
         {
             var instructions = new List<IGraphInstruction>();
             var lifetimes = new Dictionary<IGraphResource, ResourceLifetime>();
@@ -68,7 +68,7 @@ namespace Renderer.FrameGraph
                     if (access.Resource is GraphResource created && lifetimes[created].Begin == op)
                     {
                         // No barrier needed; resource should be created in the required state.
-                        instructions.Add(new BeginResourceLifetime { Access = access.Type, Resource = created });
+                        instructions.Add(new BeginResourceLifetimeInstruction { Access = access.Type, Resource = created });
 
                         resourceStates[access.Resource] = new ResourceTracking
                         {
@@ -87,7 +87,7 @@ namespace Renderer.FrameGraph
 
                         // Emit sync only barrier. A read only has to wait for the last write, but a write
                         // also has to wait for every read since then to finish.
-                        instructions.Add(new Barrier
+                        instructions.Add(new BarrierInstruction
                         {
                             FromResourceType = resourceState.CurrentResourceType,
                             ToResourceType = resourceState.CurrentResourceType,
@@ -112,7 +112,7 @@ namespace Renderer.FrameGraph
 
                     // Since we are changing layout, this is essentially a write, even if we are reading
                     // since we are still mutating the resource in structure even if not in contents.
-                    instructions.Add(new Barrier
+                    instructions.Add(new BarrierInstruction
                     {
                         FromResourceType = resourceState.CurrentResourceType,
                         ToResourceType = access.Type,
@@ -130,13 +130,13 @@ namespace Renderer.FrameGraph
                     if (access.Mode == ResourceAccessMode.Read) resourceState.ValidReadTypes.Add(op.SyncType);
                 }
 
-                instructions.Add(new ExecuteOperation { Operation = op });
+                instructions.Add(new ExecuteOperationInstruction { Operation = op });
 
                 foreach (var access in op.ResourceAccesses)
                 {
                     if (access.Resource is GraphResource created && lifetimes[created].End == op)
                     {
-                        instructions.Add(new EndResourceLifetime { Resource = created });
+                        instructions.Add(new EndResourceLifetimeInstruction { Resource = created });
                     }
                 }
             }
@@ -145,7 +145,7 @@ namespace Renderer.FrameGraph
             var backBufferState = resourceStates[graph.Output];
             if (backBufferState.CurrentResourceType != ResourceAccessType.Present || !backBufferState.ValidReadTypes.Contains(GraphSyncType.Present))
             {
-                instructions.Add(new Barrier
+                instructions.Add(new BarrierInstruction
                 {
                     Resource = graph.Output,
 
@@ -157,7 +157,7 @@ namespace Renderer.FrameGraph
                 });
             }
 
-            instructions.Add(new Present { Target = graph.Output });
+            instructions.Add(new PresentInstruction { Target = graph.Output });
 
             return new FrameGraphAnalysis
             {

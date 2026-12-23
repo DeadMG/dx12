@@ -10,11 +10,11 @@ namespace Platform.Windows
 {
     public class WindowsPlatform : IPlatform
     {
-        public async Task<IRenderer> CreateRenderer(IWindow window, Options options, IEnumerable<Mesh> meshes)
+        public async Task<IRenderer> CreateRenderer(IWindow window, Options options)
         {
             if (window is Window w)
             {
-                return new Direct3D12Renderer(await w.HWND, await w.GetSize(), options, meshes);
+                return new Direct3D12Renderer(await w.HWND, await w.GetSize(), options);
             }
 
             throw new InvalidOperationException("Window is not a Windows window");

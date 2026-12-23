@@ -48,7 +48,7 @@ namespace Renderer.FrameGraph.Tests
 
             var instructions = Analyze(output, write, read, writeOutput);
 
-            var begin = instructions.OfType<BeginResourceLifetime>().Single(b => b.Resource == texture);
+            var begin = instructions.OfType<BeginResourceLifetimeInstruction>().Single(b => b.Resource == texture);
             Assert.That(begin.Access, Is.EqualTo(CopyDestination));
         }
 
@@ -63,8 +63,8 @@ namespace Renderer.FrameGraph.Tests
 
             var instructions = Analyze(output, write, unrelated, read, after, writeOutput);
 
-            var begin = instructions.FindIndex(i => i is BeginResourceLifetime b && b.Resource == texture);
-            var end = instructions.FindIndex(i => i is EndResourceLifetime e && e.Resource == texture);
+            var begin = instructions.FindIndex(i => i is BeginResourceLifetimeInstruction b && b.Resource == texture);
+            var end = instructions.FindIndex(i => i is EndResourceLifetimeInstruction e && e.Resource == texture);
 
             Assert.That(begin, Is.EqualTo(instructions.IndexOfExecute(write) - 1), "Begins immediately before its first use");
             Assert.That(end, Is.EqualTo(instructions.IndexOfExecute(read) + 1), "Ends immediately after its last use");
@@ -81,9 +81,9 @@ namespace Renderer.FrameGraph.Tests
 
             var instructions = Analyze(output, write, read1, rewrite, read2, writeOutput);
 
-            Assert.That(instructions.OfType<BeginResourceLifetime>().Count(b => b.Resource == texture), Is.EqualTo(1));
-            Assert.That(instructions.OfType<EndResourceLifetime>().Count(e => e.Resource == texture), Is.EqualTo(1));
-            Assert.That(instructions.FindIndex(i => i is EndResourceLifetime e && e.Resource == texture),
+            Assert.That(instructions.OfType<BeginResourceLifetimeInstruction>().Count(b => b.Resource == texture), Is.EqualTo(1));
+            Assert.That(instructions.OfType<EndResourceLifetimeInstruction>().Count(e => e.Resource == texture), Is.EqualTo(1));
+            Assert.That(instructions.FindIndex(i => i is EndResourceLifetimeInstruction e && e.Resource == texture),
                 Is.EqualTo(instructions.IndexOfExecute(read2) + 1));
         }
 
@@ -100,8 +100,8 @@ namespace Renderer.FrameGraph.Tests
 
             var instructions = Analyze(output, writeA, readA, writeB, readB, writeOutput);
 
-            var endA = instructions.FindIndex(i => i is EndResourceLifetime e && e.Resource == a);
-            var beginB = instructions.FindIndex(i => i is BeginResourceLifetime bg && bg.Resource == b);
+            var endA = instructions.FindIndex(i => i is EndResourceLifetimeInstruction e && e.Resource == a);
+            var beginB = instructions.FindIndex(i => i is BeginResourceLifetimeInstruction bg && bg.Resource == b);
             Assert.That(endA, Is.LessThan(beginB));
         }
 
@@ -119,8 +119,8 @@ namespace Renderer.FrameGraph.Tests
             var executeReadBoth = instructions.IndexOfExecute(readBoth);
             foreach (var resource in new[] { a, b })
             {
-                var begin = instructions.FindIndex(i => i is BeginResourceLifetime bg && bg.Resource == resource);
-                var end = instructions.FindIndex(i => i is EndResourceLifetime e && e.Resource == resource);
+                var begin = instructions.FindIndex(i => i is BeginResourceLifetimeInstruction bg && bg.Resource == resource);
+                var end = instructions.FindIndex(i => i is EndResourceLifetimeInstruction e && e.Resource == resource);
                 Assert.That(begin, Is.LessThan(executeReadBoth));
                 Assert.That(end, Is.GreaterThan(executeReadBoth));
             }
@@ -137,7 +137,7 @@ namespace Renderer.FrameGraph.Tests
             var instructions = Analyze(output, write, read);
 
             var executeRead = instructions.IndexOfExecute(read);
-            Assert.That(Describe(instructions.Skip(executeRead + 1).TakeWhile(i => i is EndResourceLifetime)),
+            Assert.That(Describe(instructions.Skip(executeRead + 1).TakeWhile(i => i is EndResourceLifetimeInstruction)),
                 Is.EquivalentTo(new[] { "End A", "End B" }));
         }
 
@@ -149,8 +149,8 @@ namespace Renderer.FrameGraph.Tests
             var instructions = Analyze(output, draw);
 
             Assert.That(Describe(instructions)[0], Is.EqualTo("Barrier BackBuffer: None[None] -> RenderTarget[RenderTarget]"));
-            Assert.That(instructions.OfType<BeginResourceLifetime>(), Is.Empty);
-            Assert.That(instructions.OfType<EndResourceLifetime>(), Is.Empty);
+            Assert.That(instructions.OfType<BeginResourceLifetimeInstruction>(), Is.Empty);
+            Assert.That(instructions.OfType<EndResourceLifetimeInstruction>(), Is.Empty);
         }
 
         [Test]
@@ -167,7 +167,7 @@ namespace Renderer.FrameGraph.Tests
 
             var instructions = Analyze(output, ops);
 
-            Assert.That(instructions.OfType<ExecuteOperation>().Select(e => e.Operation), Is.EqualTo(ops));
+            Assert.That(instructions.OfType<ExecuteOperationInstruction>().Select(e => e.Operation), Is.EqualTo(ops));
         }
 
         [Test]

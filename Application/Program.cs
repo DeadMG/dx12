@@ -148,7 +148,7 @@ namespace Application
             {
             };
 
-            using (var renderer = await platform.CreateRenderer(window, standardOptions, [print.Mesh]))
+            using (var renderer = await platform.CreateRenderer(window, standardOptions))
             using (var cts = new CancellationTokenSource())
             {
                 var renderLoop = CoreLoop(renderer, listener, scenario, uiState, controlScheme, cts.Token);
@@ -180,11 +180,12 @@ namespace Application
 
                 controlScheme.Apply();
 
-                var renderTask = renderer.Render(ui.ScreenSize, new FramePasses
-                {
-                    Raytrace = new RaytracePass { Camera = ui.CurrentCamera, Volume = ui.CurrentVolume },
-                    DrawUI = new DrawUIPass { Drawer = uiRenderer }
-                });
+                var renderTask = renderer.Render(ui.ScreenSize,
+                    new FrameGraphCalculator().GetFrameGraph(new FramePasses
+                    {
+                        Raytrace = new RaytracePass { Camera = ui.CurrentCamera, Volume = ui.CurrentVolume },
+                        DrawUI = new DrawUIPass { Drawer = uiRenderer }
+                    }));
 
                 await sim.Update(simWatch.MarkTime());
                 await renderTask;

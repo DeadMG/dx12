@@ -47,28 +47,28 @@ namespace Renderer.Direct3D12
             }
         }
 
-        private ID3D12GraphInstruction MapInstruction(FrameGraphAnalysis graphAnalysis, IGraphInstruction instruction)
+        private IGraphInstructionExecutor MapInstruction(FrameGraphAnalysis graphAnalysis, IGraphInstruction instruction)
         {
-            if (instruction is ExecuteOperation op) return GetOperation(op.Operation);
-            if (instruction is Barrier barrier) return new BarrierInstruction(barrier);
-            if (instruction is BeginResourceLifetime begin) return new BeginResourceInstruction(backBufferFormat, begin, graphAnalysis.IsUnorderedAccess(begin.Resource));
-            if (instruction is Present) return new PresentInstruction(directQueue, swapChain);
-            if (instruction is EndResourceLifetime) return new Nothing();
+            if (instruction is ExecuteOperationInstruction op) return GetOperation(op.Operation);
+            if (instruction is BarrierInstruction barrier) return new BarrierExecutor(barrier);
+            if (instruction is BeginResourceLifetimeInstruction begin) return new BeginResourceExecutor(backBufferFormat, begin, graphAnalysis.IsUnorderedAccess(begin.Resource));
+            if (instruction is PresentInstruction) return new PresentExecutor(directQueue, swapChain);
+            if (instruction is EndResourceLifetimeInstruction) return new Nothing();
 
             throw new NotImplementedException();
         }
 
-        private ID3D12GraphInstruction GetOperation(IGraphOperation operation)
+        private IGraphInstructionExecutor GetOperation(IGraphOperation operation)
         {
-            if (operation is ClearOperation clear) return new ClearInstruction(clear);
-            if (operation is CopyOperation copy) return new CopyInstruction(copy);
-            if (operation is RasterOperation raster) return new RasterUIInstruction(raster, renderer);
-            if (operation is RaytraceOperation raytrace) return new RaytraceVolumeInstruction(volumeRenderer, raytrace);
+            if (operation is ClearOperation clear) return new ClearExecutor(clear);
+            if (operation is CopyOperation copy) return new CopyExecutor(copy);
+            if (operation is RasterOperation raster) return new RasterUIExecutor(raster, renderer);
+            if (operation is RaytraceOperation raytrace) return new RaytraceVolumeExecutor(volumeRenderer, raytrace);
 
             throw new NotImplementedException();
         }
 
-        private class Nothing : ID3D12GraphInstruction
+        private class Nothing : IGraphInstructionExecutor
         {
             public void Execute(GraphExecutionContext context) {}
         }

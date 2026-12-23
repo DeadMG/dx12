@@ -1,11 +1,11 @@
 ﻿namespace Renderer.Direct3D12.Graph
 {
-    internal class PresentInstruction : ID3D12GraphInstruction
+    internal class PresentExecutor : IGraphInstructionExecutor
     {
         private readonly Vortice.Direct3D12.ID3D12CommandQueue directQueue;
         private readonly Vortice.DXGI.IDXGISwapChain swapChain;
 
-        public PresentInstruction(Vortice.Direct3D12.ID3D12CommandQueue directQueue, Vortice.DXGI.IDXGISwapChain swapChain)
+        public PresentExecutor(Vortice.Direct3D12.ID3D12CommandQueue directQueue, Vortice.DXGI.IDXGISwapChain swapChain)
         {
             this.directQueue = directQueue;
             this.swapChain = swapChain;

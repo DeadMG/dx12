@@ -1,6 +1,6 @@
 ﻿namespace Renderer.FrameGraph.Definitions
 {
-    public class Graph
+    public class FrameGraphDefinition
     {
         public required IGraphOperation[] Operations { get; init; }
         public required BackBufferResource Output { get; init; }

@@ -411,7 +411,7 @@ namespace Renderer.FrameGraph.Tests
 
             var instructions = Analyze(output, draw);
 
-            Assert.That(instructions[^1], Is.InstanceOf<Present>().With.Property(nameof(Instructions.Present.Target)).SameAs(output));
+            Assert.That(instructions[^1], Is.InstanceOf<PresentInstruction>().With.Property(nameof(Instructions.PresentInstruction.Target)).SameAs(output));
         }
     }
 }

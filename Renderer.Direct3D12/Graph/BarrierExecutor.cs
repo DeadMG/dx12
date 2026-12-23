@@ -5,11 +5,11 @@ using System.Linq;
 
 namespace Renderer.Direct3D12.Graph
 {
-    internal class BarrierInstruction : ID3D12GraphInstruction
+    internal class BarrierExecutor : IGraphInstructionExecutor
     {
-        private readonly Barrier barrier;
+        private readonly BarrierInstruction barrier;
 
-        public BarrierInstruction(Barrier barrier)
+        public BarrierExecutor(BarrierInstruction barrier)
         {
             this.barrier = barrier;
         }
@@ -38,6 +38,5 @@ namespace Renderer.Direct3D12.Graph
 
             throw new InvalidOperationException();
         }
-
     }
 }

@@ -2,11 +2,11 @@
 
 namespace Renderer.Direct3D12.Graph
 {
-    internal class CopyInstruction : ID3D12GraphInstruction
+    internal class CopyExecutor : IGraphInstructionExecutor
     {
         private readonly CopyOperation copy;
 
-        public CopyInstruction(CopyOperation copy)
+        public CopyExecutor(CopyOperation copy)
         {
             this.copy = copy;
         }

@@ -50,8 +50,8 @@ namespace Renderer.FrameGraph.Tests
         public static TestOperation Op(string id, GraphSyncType syncType, params ResourceAccess[] accesses) =>
             new TestOperation(id, syncType, accesses);
 
-        public static Graph Graph(BackBufferResource output, params IGraphOperation[] operations) =>
-            new Graph { Operations = operations, Output = output };
+        public static FrameGraphDefinition Graph(BackBufferResource output, params IGraphOperation[] operations) =>
+            new FrameGraphDefinition { Operations = operations, Output = output };
 
         public static List<IGraphInstruction> Analyze(BackBufferResource output, params IGraphOperation[] operations) =>
             AnalyzeGraph(output, operations).Instructions.ToList();
@@ -68,11 +68,11 @@ namespace Renderer.FrameGraph.Tests
     {
         public static string Describe(IGraphInstruction instruction) => instruction switch
         {
-            BeginResourceLifetime begin => $"Begin {begin.Resource.Key.Description} as {begin.Access}",
-            EndResourceLifetime end => $"End {end.Resource.Key.Description}",
-            ExecuteOperation execute => $"Execute {execute.Operation.Id}",
-            Present present => $"Present {present.Target.Key.Description}",
-            Barrier barrier => $"Barrier {barrier.Resource.Key.Description}: {barrier.FromResourceType}{Syncs(barrier.FromSyncType)} -> {barrier.ToResourceType}{Syncs([barrier.ToSyncType])}",
+            BeginResourceLifetimeInstruction begin => $"Begin {begin.Resource.Key.Description} as {begin.Access}",
+            EndResourceLifetimeInstruction end => $"End {end.Resource.Key.Description}",
+            ExecuteOperationInstruction execute => $"Execute {execute.Operation.Id}",
+            PresentInstruction present => $"Present {present.Target.Key.Description}",
+            BarrierInstruction barrier => $"Barrier {barrier.Resource.Key.Description}: {barrier.FromResourceType}{Syncs(barrier.FromSyncType)} -> {barrier.ToResourceType}{Syncs([barrier.ToSyncType])}",
             _ => throw new ArgumentException($"Unknown instruction type {instruction.GetType().Name}"),
         };
 
@@ -84,20 +84,20 @@ namespace Renderer.FrameGraph.Tests
 
     public static class InstructionQueries
     {
-        public static List<Barrier> BarriersFor(this IEnumerable<IGraphInstruction> instructions, IGraphResource resource) =>
-            instructions.OfType<Barrier>().Where(b => b.Resource == resource).ToList();
+        public static List<BarrierInstruction> BarriersFor(this IEnumerable<IGraphInstruction> instructions, IGraphResource resource) =>
+            instructions.OfType<BarrierInstruction>().Where(b => b.Resource == resource).ToList();
 
         public static int IndexOfExecute(this List<IGraphInstruction> instructions, IGraphOperation op) =>
-            instructions.FindIndex(i => i is ExecuteOperation e && e.Operation == op);
+            instructions.FindIndex(i => i is ExecuteOperationInstruction e && e.Operation == op);
 
         /// <summary>The barriers emitted between the previous operation's execution and this one's.</summary>
-        public static List<Barrier> BarriersBefore(this List<IGraphInstruction> instructions, IGraphOperation op)
+        public static List<BarrierInstruction> BarriersBefore(this List<IGraphInstruction> instructions, IGraphOperation op)
         {
             var index = instructions.IndexOfExecute(op);
             if (index < 0) throw new ArgumentException($"{op.Id} was never executed");
 
-            var start = index == 0 ? 0 : instructions.FindLastIndex(index - 1, i => i is ExecuteOperation) + 1;
-            return instructions.Skip(start).Take(index - start).OfType<Barrier>().ToList();
+            var start = index == 0 ? 0 : instructions.FindLastIndex(index - 1, i => i is ExecuteOperationInstruction) + 1;
+            return instructions.Skip(start).Take(index - start).OfType<BarrierInstruction>().ToList();
         }
     }
 }
