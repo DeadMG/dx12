@@ -66,10 +66,12 @@ namespace Renderer.Scene.Tests
             Assert.That(Describe(instructions), Is.EqualTo(new[]
             {
                 "Begin Raytrace colour as UnorderedAccessView",
-                "Begin Depth normal as UnorderedAccessView",
+                "Begin Depth as UnorderedAccessView",
+                "Begin R16G16B16 Normal A16 Roughness as UnorderedAccessView",
                 "Begin Raytrace albedo as UnorderedAccessView",
                 "Execute Raytrace objects",
-                "End Depth normal",
+                "End Depth",
+                "End R16G16B16 Normal A16 Roughness",
                 "End Raytrace albedo",
                 "Barrier BackBuffer: None[None] -> CopyDestination[Copy]",
                 "Barrier Raytrace colour: UnorderedAccessView[Raytrace] -> CopySource[Copy]",
@@ -88,10 +90,12 @@ namespace Renderer.Scene.Tests
             Assert.That(Describe(instructions), Is.EqualTo(new[]
             {
                 "Begin Raytrace colour as UnorderedAccessView",
-                "Begin Depth normal as UnorderedAccessView",
+                "Begin Depth as UnorderedAccessView",
+                "Begin R16G16B16 Normal A16 Roughness as UnorderedAccessView",
                 "Begin Raytrace albedo as UnorderedAccessView",
                 "Execute Raytrace objects",
-                "End Depth normal",
+                "End Depth",
+                "End R16G16B16 Normal A16 Roughness",
                 "End Raytrace albedo",
                 "Barrier BackBuffer: None[None] -> CopyDestination[Copy]",
                 "Barrier Raytrace colour: UnorderedAccessView[Raytrace] -> CopySource[Copy]",

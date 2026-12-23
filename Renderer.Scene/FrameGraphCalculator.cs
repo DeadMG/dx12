@@ -10,7 +10,8 @@ namespace Renderer.Scene
     {
         private readonly static GraphResourceKey albedoKey = new GraphResourceKey { Description = "Raytrace albedo", Id = Guid.NewGuid() };
         private readonly static GraphResourceKey raytraceColourKey = new GraphResourceKey { Description = "Raytrace colour", Id = Guid.NewGuid() };
-        private readonly static GraphResourceKey depthNormalKey = new GraphResourceKey { Description = "Depth normal", Id = Guid.NewGuid() };
+        private readonly static GraphResourceKey depthKey = new GraphResourceKey { Description = "Depth", Id = Guid.NewGuid() };
+        private readonly static GraphResourceKey normalRoughnessKey = new GraphResourceKey { Description = "R16G16B16 Normal A16 Roughness", Id = Guid.NewGuid() };
 
         public FrameGraphDefinition GetFrameGraph(FramePasses passes)
         {
@@ -47,7 +48,8 @@ namespace Renderer.Scene
                 Camera = pass.Camera,
                 OutputAlbedo = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R8G8B8A8_UNorm }, Key = albedoKey },
                 OutputColour = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.BackBufferFormat }, Key = raytraceColourKey },
-                OutputDepthNormal = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R32G32_Uint }, Key = depthNormalKey },
+                OutputDepth = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R32_F }, Key = depthKey },
+                OutputNormalRoughness = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R16G16B16A16_F }, Key = normalRoughnessKey },
                 Id = "Raytrace objects",
             };
 
