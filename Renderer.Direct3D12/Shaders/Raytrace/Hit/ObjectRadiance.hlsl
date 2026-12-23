@@ -4,7 +4,6 @@
 #include "../Light.hlsl"
 #include "../Sampling.hlsl"
 #include "../Power.hlsl"
-#include "../GBuffer.hlsl"
 
 struct ObjectRadianceParameters
 {
@@ -16,9 +15,11 @@ struct ObjectRadianceParameters
     uint TrianglesIndex;
     uint LightsIndex;
     uint TLASIndex;
+    
     uint AlbedoTextureIndex;
     uint OutputTextureIndex;
-    uint DepthNormalDataTextureIndex;
+    uint DepthTextureIndex;
+    uint NormalRoughnessTextureIndex;
 };
 
 ConstantBuffer<ObjectRadianceParameters> Settings : register(b0);
@@ -122,11 +123,11 @@ void ObjectRadiance(inout RadiancePayload payload, TriangleAttributes attrib)
         RWTexture2D<float4> albedoTexture = ResourceDescriptorHeap[Settings.AlbedoTextureIndex];
         albedoTexture[index] = float4(t.Colour, 1);
         
-        RWTexture2D<uint2> DepthNormalTexture = ResourceDescriptorHeap[Settings.DepthNormalDataTextureIndex];
-        DepthNormalData depthNormal;
-        depthNormal.Normal = cartesianToDirection(normal);
-        depthNormal.Depth = RayTCurrent() * dot(WorldRayDirection(), Settings.CameraForwards);
-        DepthNormalTexture[index] = packDepthNormal(depthNormal);
+        RWTexture2D<float> DepthTexture = ResourceDescriptorHeap[Settings.DepthTextureIndex];
+        DepthTexture[index] = RayTCurrent() * dot(WorldRayDirection(), Settings.CameraForwards);
+        
+        RWTexture2D<float4> NormalRoughnessTexture = ResourceDescriptorHeap[Settings.NormalRoughnessTextureIndex];
+        NormalRoughnessTexture[index] = float4(normal, 1);
         
         RWTexture2D<float4> outputTexture = ResourceDescriptorHeap[Settings.OutputTextureIndex];
         float3 incomingLight = monteCarlo(ResourceDescriptorHeap[Settings.TLASIndex], ResourceDescriptorHeap[Settings.LightsIndex], depth, normal, startPosition, t.Colour, seed);

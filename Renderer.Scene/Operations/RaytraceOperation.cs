@@ -9,7 +9,8 @@ namespace Renderer.Scene.Operations
     public class RaytraceOperation : IGraphOperation
     {
         public required IGraphResource OutputColour { get; init; }
-        public required IGraphResource OutputDepthNormal { get; init; }
+        public required IGraphResource OutputDepth { get; init; }
+        public required IGraphResource OutputNormalRoughness { get; init; }
         public required IGraphResource OutputAlbedo { get; init; }
 
         public required Volume Volume { get; init; }
@@ -19,7 +20,8 @@ namespace Renderer.Scene.Operations
 
         public IEnumerable<ResourceAccess> ResourceAccesses => [
             new ResourceAccess { Resource = OutputColour, Type = ResourceAccessType.UnorderedAccessView, Mode = ResourceAccessMode.Write },
-            new ResourceAccess { Resource = OutputDepthNormal, Type = ResourceAccessType.UnorderedAccessView, Mode = ResourceAccessMode.Write },
+            new ResourceAccess { Resource = OutputDepth, Type = ResourceAccessType.UnorderedAccessView, Mode = ResourceAccessMode.Write },
+            new ResourceAccess { Resource = OutputNormalRoughness, Type = ResourceAccessType.UnorderedAccessView, Mode = ResourceAccessMode.Write },
             new ResourceAccess { Resource = OutputAlbedo, Type = ResourceAccessType.UnorderedAccessView, Mode = ResourceAccessMode.Write },
         ];
 

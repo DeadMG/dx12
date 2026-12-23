@@ -98,7 +98,8 @@ namespace Renderer.Direct3D12.Shaders
                 TrianglesIndex = resources.HeapAccumulator.AddStructuredBuffer(meshData.Triangles),
                 AlbedoTextureIndex = outputs.AlbedoIndex,
                 OutputTextureIndex = outputs.ColourIndex,
-                DepthNormalDataTextureIndex = outputs.DepthNormalIndex,
+                DepthTextureIndex = outputs.DepthIndex,
+                NormalRoughnessTextureIndex = outputs.NormalRoughnessIndex,
                 CameraForwards = camera.TargetDirection,
             }.GetBytes();
 

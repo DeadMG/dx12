@@ -7,6 +7,7 @@
     {
         public required uint AlbedoIndex { get; init; }
         public required uint ColourIndex { get; init; }
-        public required uint DepthNormalIndex { get; init; }
+        public required uint DepthIndex { get; init; }
+        public required uint NormalRoughnessIndex { get; init; }
     }
 }

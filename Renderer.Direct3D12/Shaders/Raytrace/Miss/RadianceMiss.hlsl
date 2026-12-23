@@ -1,7 +1,6 @@
 #include "../Ray.hlsl"
 #include "../Constants.hlsl"
 #include "../Structured.hlsl"
-#include "../GBuffer.hlsl"
 
 struct StarfieldParameters
 {
@@ -12,10 +11,12 @@ struct StarfieldParameters
     uint Seed;
     float AmbientLight;
     uint CategoryIndex;
+    float MaxDepth;
+    
     uint AlbedoTextureIndex;
     uint OutputTextureIndex;
-    uint DepthNormalDataTextureIndex;
-    float MaxDepth;
+    uint DepthTextureIndex;
+    uint NormalRoughnessTextureIndex;
 };
 
 ConstantBuffer<StarfieldParameters> Parameters : register(b0);
@@ -122,11 +123,11 @@ void RadianceMiss(inout RadiancePayload payload)
         RWTexture2D<float4> albedoTexture = ResourceDescriptorHeap[Parameters.AlbedoTextureIndex];
         albedoTexture[DispatchRaysIndex().xy] = starColour;
         
-        RWTexture2D<uint2> DepthNormalTexture = ResourceDescriptorHeap[Parameters.DepthNormalDataTextureIndex];
-        DepthNormalData depthNormal;
-        depthNormal.Normal = cartesianToDirection(-WorldRayDirection());
-        depthNormal.Depth = Parameters.MaxDepth;
-        DepthNormalTexture[DispatchRaysIndex().xy] = packDepthNormal(depthNormal);
+        RWTexture2D<float> DepthTexture = ResourceDescriptorHeap[Parameters.DepthTextureIndex];
+        DepthTexture[DispatchRaysIndex().xy] = Parameters.MaxDepth;
+        
+        RWTexture2D<float4> NormalRoughnessTexture = ResourceDescriptorHeap[Parameters.NormalRoughnessTextureIndex];
+        NormalRoughnessTexture[DispatchRaysIndex().xy] = float4(-WorldRayDirection(), 1);
         
         RWTexture2D<float4> outputTexture = ResourceDescriptorHeap[Parameters.OutputTextureIndex];
         outputTexture[DispatchRaysIndex().xy] = starColour;

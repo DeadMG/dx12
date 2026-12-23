@@ -70,7 +70,8 @@ namespace Renderer.Direct3D12
             {
                 AlbedoIndex = heap.Add2DUAV(context.GraphResourceMapping[operation.OutputAlbedo]),
                 ColourIndex = heap.Add2DUAV(context.GraphResourceMapping[operation.OutputColour]),
-                DepthNormalIndex = heap.Add2DUAV(context.GraphResourceMapping[operation.OutputDepthNormal]),
+                DepthIndex = heap.Add2DUAV(context.GraphResourceMapping[operation.OutputDepth]),
+                NormalRoughnessIndex = heap.Add2DUAV(context.GraphResourceMapping[operation.OutputNormalRoughness]),
             };
 
             var shaderTable = new ShaderBindingTable(stateObjectProperties);
@@ -127,7 +128,8 @@ namespace Renderer.Direct3D12
                 Seed = mapData.Seed,
                 AmbientLight = volume.Map.AmbientLightLevel,
                 CategoryIndex = resources.HeapAccumulator.AddStructuredBuffer(mapData.Categories),
-                DepthNormalDataTextureIndex = outputs.DepthNormalIndex,
+                DepthTextureIndex = outputs.DepthIndex,
+                NormalRoughnessTextureIndex = outputs.NormalRoughnessIndex,
                 MaxDepth = camera.FarPlane,
             };
 
