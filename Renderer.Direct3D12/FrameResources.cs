@@ -37,7 +37,7 @@ namespace Renderer.Direct3D12
             uploadBufferPool.Reset();
             frameTlasPool.Reset();
             frameUnorderedAccessPool.Reset();
-            commandList.Reset(DirectCommandAllocator);
+            commandList.Reset(directCommandAllocator);
             perFrameTracker.Dispose();
             perFrameTracker = new DisposeTracker();
             return this;
@@ -46,8 +46,6 @@ namespace Renderer.Direct3D12
         public Vortice.Direct3D12.ID3D12Device10 Device => device;
         public Vortice.Direct3D12.ID3D12GraphicsCommandList7 CommandList => commandList;
         public DescriptorHeapAccumulator HeapAccumulator => heapAccumulator;
-        public Vortice.Direct3D12.ID3D12CommandAllocator DirectCommandAllocator => directCommandAllocator;
-        public FrameUploadBufferPool UploadBufferPool => uploadBufferPool;
         public FrameTLASPool FrameTLASPool => frameTlasPool;
 
         public T DisposeOnFrameEnd<T>(T item)
@@ -89,7 +87,7 @@ namespace Renderer.Direct3D12
         {
             var prebuild = device.GetRaytracingAccelerationStructurePrebuildInfo(asDesc);
             var scratch = frameUnorderedAccessPool.Allocate(256, (uint)prebuild.ScratchDataSizeInBytes, 1);
-            var result = asPool.Allocate(256, (uint)prebuild.ResultDataMaxSizeInBytes, 1);
+            var result = asPool.AllocateAS((uint)prebuild.ResultDataMaxSizeInBytes);
 
             commandList.BuildRaytracingAccelerationStructure(new Vortice.Direct3D12.BuildRaytracingAccelerationStructureDescription
             {

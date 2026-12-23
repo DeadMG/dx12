@@ -29,7 +29,6 @@ namespace Renderer.Direct3D12
         private readonly GraphExecutor graphExecutor;
         private readonly Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList;
         private readonly ReadonlyPool readonlyPool;
-        private readonly BLASPool blasPool;
         private readonly MapResourceCache mapResourceCache;
         private readonly MeshResourceCache meshResourceCache;
 
@@ -127,9 +126,8 @@ namespace Renderer.Direct3D12
 
             commandList = disposeTracker.Track(device.CreateCommandList1<Vortice.Direct3D12.ID3D12GraphicsCommandList7>(Vortice.Direct3D12.CommandListType.Direct));
             readonlyPool = disposeTracker.Track(new ReadonlyPool(device));
-            blasPool = disposeTracker.Track(new BLASPool(device));
 
-            meshResourceCache = new MeshResourceCache(blasPool);
+            meshResourceCache = new MeshResourceCache(device);
             mapResourceCache = new MapResourceCache();
 
             frameTracker = disposeTracker.Track(new FrameTracker(directCommandQueue, fence, device, commandList, readonlyPool));

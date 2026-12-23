@@ -8,14 +8,15 @@ using Util;
 
 namespace Renderer.Direct3D12
 {
-    internal class MeshResourceCache
+    internal class MeshResourceCache : IDisposable
     {
+        private readonly DisposeTracker disposeTracker = new DisposeTracker();
         private readonly Dictionary<Mesh, MeshData> cache = new Dictionary<Mesh, MeshData>();
         private readonly BLASPool blasPool;
 
-        public MeshResourceCache(BLASPool blasPool)
+        public MeshResourceCache(Vortice.Direct3D12.ID3D12Device10 device)
         {
-            this.blasPool = blasPool;
+            this.blasPool = disposeTracker.Track(new BLASPool(device));
         }
 
         public MeshData Load(Mesh mesh, FrameResources frameResources)
@@ -113,6 +114,8 @@ namespace Renderer.Direct3D12
 
             throw new InvalidOperationException();
         }
+
+        public void Dispose() => disposeTracker.Dispose();
 
         public class MeshData
         {
