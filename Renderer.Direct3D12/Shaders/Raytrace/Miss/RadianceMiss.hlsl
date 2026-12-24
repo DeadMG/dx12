@@ -1,6 +1,7 @@
 #include "../Ray.hlsl"
 #include "../Constants.hlsl"
 #include "../Structured.hlsl"
+#include "../Motion.hlsl"
 
 struct StarfieldParameters
 {
@@ -17,6 +18,10 @@ struct StarfieldParameters
     uint OutputTextureIndex;
     uint DepthTextureIndex;
     uint NormalRoughnessTextureIndex;
+    uint MotionVectorsTextureIndex;
+    
+    float4x4 WorldToClip;
+    float4x4 PreviousWorldToClip;
 };
 
 ConstantBuffer<StarfieldParameters> Parameters : register(b0);
@@ -128,6 +133,11 @@ void RadianceMiss(inout RadiancePayload payload)
         
         RWTexture2D<float4> NormalRoughnessTexture = ResourceDescriptorHeap[Parameters.NormalRoughnessTextureIndex];
         NormalRoughnessTexture[DispatchRaysIndex().xy] = float4(-WorldRayDirection(), 1);
+        
+        // The stars are infinitely far away (w = 0), so they only move when the camera turns.
+        float4 starDirection = float4(direction, 0);
+        RWTexture2D<float2> MotionVectorsTexture = ResourceDescriptorHeap[Parameters.MotionVectorsTextureIndex];
+        MotionVectorsTexture[DispatchRaysIndex().xy] = motionVector(mul(Parameters.WorldToClip, starDirection), mul(Parameters.PreviousWorldToClip, starDirection));
         
         RWTexture2D<float4> outputTexture = ResourceDescriptorHeap[Parameters.OutputTextureIndex];
         outputTexture[DispatchRaysIndex().xy] = starColour;

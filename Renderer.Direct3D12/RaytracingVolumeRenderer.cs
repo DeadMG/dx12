@@ -28,6 +28,7 @@ namespace Renderer.Direct3D12
         private readonly MapResourceCache mapResourceCache;
 
         private int frameCount = 0;
+        private RaytraceOperation? lastOperation;
 
         public RaytracingVolumeRenderer(Vortice.Direct3D12.ID3D12Device10 device, Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList, MeshResourceCache meshResourceCache, MapResourceCache mapResourceCache)
         {
@@ -72,15 +73,18 @@ namespace Renderer.Direct3D12
                 ColourIndex = heap.Add2DUAV(context.GraphResourceMapping[operation.OutputColour]),
                 DepthIndex = heap.Add2DUAV(context.GraphResourceMapping[operation.OutputDepth]),
                 NormalRoughnessIndex = heap.Add2DUAV(context.GraphResourceMapping[operation.OutputNormalRoughness]),
+                MotionVectorsIndex = heap.Add2DUAV(context.GraphResourceMapping[operation.OutputMotionVectors]),
             };
+
+            var previous = PreviousFrame(operation);
 
             var shaderTable = new ShaderBindingTable(stateObjectProperties);
 
             var tlasReservation = heap.ReserveRaytracingStructure();
                 
             AddRayGen(shaderTable, operation.Camera, tlasReservation.Offset);
-            AddMissShader(operation.Volume, operation.Camera, shaderTable, outputs, context.Resources);
-            var instanceDescriptions = objectStep.PrepareRaytracing(operation.Camera, operation.Volume, tlasReservation.Offset, context.Resources, shaderTable, outputs).ToArray();
+            AddMissShader(operation.Volume, operation.Camera, previous.Camera, shaderTable, outputs, context.Resources);
+            var instanceDescriptions = objectStep.PrepareRaytracing(operation.Camera, operation.Volume, previous.Camera, previous.Volume, tlasReservation.Offset, context.Resources, shaderTable, outputs).ToArray();
             
             tlasReservation.Commit(CreateTLAS(context.Resources, instanceDescriptions));
             
@@ -95,6 +99,18 @@ namespace Renderer.Direct3D12
             commandList.DispatchRays(dispatchDesc);
 
             frameCount++;
+            lastOperation = operation;
+        }
+
+        // The first frame, a resize and a change of volume have no usable previous frame. They use the
+        // current one instead, so nothing appears to have moved.
+        private RaytraceOperation PreviousFrame(RaytraceOperation current)
+        {
+            if (lastOperation == null) return current;
+            if (lastOperation.Volume.Id != current.Volume.Id) return current;
+            if (lastOperation.Camera.ScreenSize != current.Camera.ScreenSize) return current;
+
+            return lastOperation;
         }
 
         private void AddRayGen(ShaderBindingTable shaderTable, Camera camera, uint tlas)
@@ -113,7 +129,7 @@ namespace Renderer.Direct3D12
             }.GetBytes());
         }
 
-        private void AddMissShader(Volume volume, Camera camera, ShaderBindingTable shaderTable, RaytraceOutputs outputs, FrameResources resources)
+        private void AddMissShader(Volume volume, Camera camera, Camera previousCamera, ShaderBindingTable shaderTable, RaytraceOutputs outputs, FrameResources resources)
         {
             var mapData = mapResourceCache.Get(volume.Map, resources);
 
@@ -130,7 +146,10 @@ namespace Renderer.Direct3D12
                 CategoryIndex = resources.HeapAccumulator.AddStructuredBuffer(mapData.Categories),
                 DepthTextureIndex = outputs.DepthIndex,
                 NormalRoughnessTextureIndex = outputs.NormalRoughnessIndex,
+                MotionVectorsTextureIndex = outputs.MotionVectorsIndex,
                 MaxDepth = camera.FarPlane,
+                WorldToClip = camera.ViewProjection,
+                PreviousWorldToClip = previousCamera.ViewProjection,
             };
 
             shaderTable.AddMiss(radianceMiss.Export, parameters.GetBytes());

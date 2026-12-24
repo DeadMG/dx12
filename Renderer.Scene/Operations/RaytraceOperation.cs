@@ -13,6 +13,9 @@ namespace Renderer.Scene.Operations
         public required IGraphResource OutputNormalRoughness { get; init; }
         public required IGraphResource OutputAlbedo { get; init; }
 
+        // Where each pixel's surface was last frame, relative to where it is now, in pixels and without jitter.
+        public required IGraphResource OutputMotionVectors { get; init; }
+
         public required Volume Volume { get; init; }
         public required Camera Camera { get; init; }
 
@@ -23,6 +26,7 @@ namespace Renderer.Scene.Operations
             new ResourceAccess { Resource = OutputDepth, Type = ResourceAccessType.UnorderedAccessView, Mode = ResourceAccessMode.Write },
             new ResourceAccess { Resource = OutputNormalRoughness, Type = ResourceAccessType.UnorderedAccessView, Mode = ResourceAccessMode.Write },
             new ResourceAccess { Resource = OutputAlbedo, Type = ResourceAccessType.UnorderedAccessView, Mode = ResourceAccessMode.Write },
+            new ResourceAccess { Resource = OutputMotionVectors, Type = ResourceAccessType.UnorderedAccessView, Mode = ResourceAccessMode.Write },
         ];
 
         public GraphSyncType SyncType => GraphSyncType.Raytrace;
