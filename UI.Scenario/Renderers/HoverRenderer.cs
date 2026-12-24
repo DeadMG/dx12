@@ -10,7 +10,7 @@ namespace UI.Renderers
     {
         private readonly UnitHighlightRenderer highlightRenderer = new UnitHighlightRenderer();
 
-        public RGBA HoverLineColour = new RGBA { B = 1, G = 1, R = 1, A = 1 };
+        public SRGBA HoverLineColour = new SRGBA { B = 1, G = 1, R = 1, A = 1 };
 
         public void RenderHover(Camera camera, Unit? hover, IDraw draw)
         {

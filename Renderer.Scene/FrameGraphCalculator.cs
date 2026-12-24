@@ -25,7 +25,7 @@ namespace Renderer.Scene
             } 
             else
             {
-                presentDependencies.Add(new ClearOperation { Id = "Clear backbuffer", Target = backBuffer, ClearColour = new Data.Space.RGBA { A = 1, G = 0, B = 0, R = 0 } });
+                presentDependencies.Add(new ClearOperation { Id = "Clear backbuffer", Target = backBuffer, ClearColour = new Data.Space.SRGBA { A = 1, G = 0, B = 0, R = 0 } });
             }
 
             if (passes.DrawUI != null)
@@ -46,16 +46,20 @@ namespace Renderer.Scene
             {
                 Volume = pass.Volume,
                 Camera = pass.Camera,
-                OutputAlbedo = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R8G8B8A8_UNorm }, Key = albedoKey },
-                OutputColour = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.BackBufferFormat }, Key = raytraceColourKey },
+                OutputAlbedo = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R16G16B16A16_F }, Key = albedoKey },
+                OutputColour = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R16G16B16A16_F }, Key = raytraceColourKey },
                 OutputDepth = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R32_F }, Key = depthKey },
                 OutputNormalRoughness = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R16G16B16A16_F }, Key = normalRoughnessKey },
                 Id = "Raytrace objects",
             };
 
-            var copy = new CopyOperation { Source = raytrace.OutputColour, Destination = target, Id = "Copy raytrace output" };
+            var tonemap = new TonemapOperation
+            {
+                Source = raytrace.OutputColour,
+                Destination = target
+            };
 
-            return [raytrace, copy];
+            return [raytrace, tonemap];
         }
 
         private IGraphOperation DrawUIPass(IGraphResource target, DrawUIPass pass)

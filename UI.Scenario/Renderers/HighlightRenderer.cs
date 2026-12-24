@@ -9,7 +9,7 @@ namespace UI.Renderers
     {
         private readonly UnitHighlightRenderer highlightRenderer = new UnitHighlightRenderer();
 
-        public RGBA HighlightLineColour = new RGBA { B = 1, G = 1, R = 1, A = 1 };
+        public SRGBA HighlightLineColour = new SRGBA { B = 1, G = 1, R = 1, A = 1 };
 
         public void RenderHighlight(Camera camera, HashSet<Unit> highlight, IDraw draw)
         {

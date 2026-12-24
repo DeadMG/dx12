@@ -10,7 +10,7 @@ namespace UI.Renderers
 {
     public class OrderRenderer
     {
-        public RGBA MoveOrderColour { get; set; } = new RGBA { B = 0.8f, G = 0.7f, R = 0, A = 0.5f };
+        public SRGBA MoveOrderColour { get; set; } = new SRGBA { B = 0.8f, G = 0.7f, R = 0, A = 0.5f };
 
         public void Render(Camera camera, Volume volume, IDraw draw)
         {

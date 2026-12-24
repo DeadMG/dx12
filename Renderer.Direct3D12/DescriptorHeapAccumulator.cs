@@ -42,8 +42,8 @@ namespace Renderer.Direct3D12
         public TLASReservation ReserveRaytracingStructure() =>
             cbvUavSrvHeap.ReserveRaytracingStructure();
 
-        public Vortice.Direct3D12.CpuDescriptorHandle AddRenderTargetView(Vortice.Direct3D12.ID3D12Resource renderTarget) =>
-            renderTargetHeap.AddRenderTargetView(renderTarget).Handle;
+        public Vortice.Direct3D12.CpuDescriptorHandle AddRenderTargetView(Vortice.Direct3D12.ID3D12Resource renderTarget, Vortice.Direct3D12.RenderTargetViewDescription? desc = null) =>
+            renderTargetHeap.AddRenderTargetView(renderTarget, desc).Handle;
 
         public void Reset()
         {
@@ -80,7 +80,7 @@ namespace Renderer.Direct3D12
                 start = 0;
             }
 
-            public virtual void Reset()
+            public void Reset()
             {
                 start = 0;
             }
@@ -105,24 +105,12 @@ namespace Renderer.Direct3D12
 
         private class BufferHeap : DescriptorHeapHolder
         {
-            private readonly Dictionary<Vortice.Direct3D12.ID3D12Resource, DescriptorHeapSlot> uavs = new Dictionary<Vortice.Direct3D12.ID3D12Resource, DescriptorHeapSlot>();
-            private readonly Dictionary<BufferView, DescriptorHeapSlot> structuredBuffers = new Dictionary<BufferView, DescriptorHeapSlot>();
-
             public BufferHeap(Vortice.Direct3D12.ID3D12Device10 device, Vortice.Direct3D12.DescriptorHeapDescription desc) : base("Accumulator CBV/UAV/SRV heap", device, desc)
             {
             }
 
-            public override void Reset()
-            {
-                base.Reset();
-                uavs.Clear();
-                structuredBuffers.Clear();
-            }
-
             public DescriptorHeapSlot AddStructuredBuffer(BufferView buffer)
             {
-                if (structuredBuffers.ContainsKey(buffer)) return structuredBuffers[buffer];
-
                 var slot = GetSlot();
 
                 if (buffer.NumElements == 0)
@@ -147,20 +135,14 @@ namespace Renderer.Direct3D12
                         },
                         slot.Handle);
                 }
-
-                structuredBuffers[buffer] = slot;
                 return slot;
             }
 
             public DescriptorHeapSlot AddUAV(Vortice.Direct3D12.ID3D12Resource buffer, Vortice.Direct3D12.UnorderedAccessViewDescription desc)
             {
-                if (uavs.ContainsKey(buffer)) return uavs[buffer];
-
                 var slot = GetSlot();
                 
                 device.CreateUnorderedAccessView(buffer, null, desc, slot.Handle);
-
-                uavs[buffer] = slot;
 
                 return slot;
             }
@@ -173,25 +155,14 @@ namespace Renderer.Direct3D12
 
         private class RenderTargetHeap : DescriptorHeapHolder
         {
-            private readonly Dictionary<Vortice.Direct3D12.ID3D12Resource, DescriptorHeapSlot> renderTargets = new Dictionary<Vortice.Direct3D12.ID3D12Resource, DescriptorHeapSlot>();
-
             public RenderTargetHeap(Vortice.Direct3D12.ID3D12Device10 device, Vortice.Direct3D12.DescriptorHeapDescription desc) : base("Accumulator Render target heap", device, desc)
             {
             }
-
-            public override void Reset()
-            {
-                base.Reset();
-                renderTargets.Clear();
-            }
             
-            public DescriptorHeapSlot AddRenderTargetView(Vortice.Direct3D12.ID3D12Resource renderTarget)
+            public DescriptorHeapSlot AddRenderTargetView(Vortice.Direct3D12.ID3D12Resource renderTarget, Vortice.Direct3D12.RenderTargetViewDescription? desc)
             {
-                if (renderTargets.ContainsKey(renderTarget)) return renderTargets[renderTarget];
-
                 var slot = GetSlot();
-                renderTargets[renderTarget] = slot;
-                device.CreateRenderTargetView(renderTarget, null, slot.Handle);
+                device.CreateRenderTargetView(renderTarget, desc, slot.Handle);
                 return slot;
             }
         }

@@ -49,12 +49,12 @@ struct LightSource
 
 void fakeUse(inout RadiancePayload payload, RasterLine l)
 {
-    payload.IncomingDepthOutgoingLight += l.A;
+    payload.IncomingDepthOutgoingLight += half4(l.A, 0, 0);
 }
 
 void fakeUse(inout RadiancePayload payload, RasterTriangle l)
 {
-    payload.IncomingDepthOutgoingLight += l.A;
+    payload.IncomingDepthOutgoingLight += half4(l.A, 0, 0);
 }
 
 void fakeUse(inout RadiancePayload payload, LightSource l)
@@ -64,15 +64,15 @@ void fakeUse(inout RadiancePayload payload, LightSource l)
 
 void fakeUse(inout RadiancePayload payload, StarCategory cat)
 {
-    payload.IncomingDepthOutgoingLight += cat.Colour;
+    payload.IncomingDepthOutgoingLight += half4(cat.Colour, 1);
 }
 
 void fakeUse(inout RadiancePayload payload, Vertex cat)
 {
-    payload.IncomingDepthOutgoingLight += cat.Position;
+    payload.IncomingDepthOutgoingLight += half4(cat.Position, 0);
 }
 
 void fakeUse(inout RadiancePayload payload, Triangle m)
 {
-    payload.IncomingDepthOutgoingLight += m.Normal;
+    payload.IncomingDepthOutgoingLight += half4(m.Normal, 1);
 }

@@ -5,8 +5,8 @@ namespace UI.Renderers
 {
     public class SelectionBoxRenderer
     {
-        public RGBA SelectionBoxOutlineColour = new RGBA { B = 1, G = 1, R = 1, A = 0.5f };
-        public RGBA SelectionBoxFillColour = new RGBA { B = 1, G = 1, R = 1, A = 0.25f };
+        public SRGBA SelectionBoxOutlineColour = new SRGBA { B = 1, G = 1, R = 1, A = 0.5f };
+        public SRGBA SelectionBoxFillColour = new SRGBA { B = 1, G = 1, R = 1, A = 0.25f };
 
         public void RenderSelectionBox(ScreenRectangle box, IDraw draw)
         {
