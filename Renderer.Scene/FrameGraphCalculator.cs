@@ -12,7 +12,6 @@ namespace Renderer.Scene
         private readonly static GraphResourceKey raytraceColourKey = new GraphResourceKey { Description = "Raytrace colour", Id = Guid.NewGuid() };
         private readonly static GraphResourceKey depthKey = new GraphResourceKey { Description = "Depth", Id = Guid.NewGuid() };
         private readonly static GraphResourceKey normalRoughnessKey = new GraphResourceKey { Description = "R16G16B16 Normal A16 Roughness", Id = Guid.NewGuid() };
-        private readonly static GraphResourceKey tonemapKey = new GraphResourceKey { Description = "Tonemap temp texture", Id = Guid.NewGuid() };
 
         public FrameGraphDefinition GetFrameGraph(FramePasses passes)
         {

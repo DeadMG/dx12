@@ -80,7 +80,7 @@ namespace Renderer.Direct3D12
                 start = 0;
             }
 
-            public virtual void Reset()
+            public void Reset()
             {
                 start = 0;
             }
@@ -107,11 +107,6 @@ namespace Renderer.Direct3D12
         {
             public BufferHeap(Vortice.Direct3D12.ID3D12Device10 device, Vortice.Direct3D12.DescriptorHeapDescription desc) : base("Accumulator CBV/UAV/SRV heap", device, desc)
             {
-            }
-
-            public override void Reset()
-            {
-                base.Reset();
             }
 
             public DescriptorHeapSlot AddStructuredBuffer(BufferView buffer)
@@ -162,11 +157,6 @@ namespace Renderer.Direct3D12
         {
             public RenderTargetHeap(Vortice.Direct3D12.ID3D12Device10 device, Vortice.Direct3D12.DescriptorHeapDescription desc) : base("Accumulator Render target heap", device, desc)
             {
-            }
-
-            public override void Reset()
-            {
-                base.Reset();
             }
             
             public DescriptorHeapSlot AddRenderTargetView(Vortice.Direct3D12.ID3D12Resource renderTarget, Vortice.Direct3D12.RenderTargetViewDescription? desc)
