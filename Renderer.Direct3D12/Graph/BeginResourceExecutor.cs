@@ -2,19 +2,20 @@
 using Renderer.FrameGraph.Definitions;
 using Renderer.FrameGraph.Instructions;
 using System;
+using System.Collections.Generic;
 
 namespace Renderer.Direct3D12.Graph
 {
     internal class BeginResourceExecutor : IGraphInstructionExecutor
     {
         private readonly BeginResourceLifetimeInstruction begin;
-        private readonly bool isUAV;
+        private readonly IReadOnlySet<ResourceAccessType> accessTypes;
         private readonly Vortice.DXGI.Format backBufferFormat;
 
-        public BeginResourceExecutor(Vortice.DXGI.Format backBufferFormat, BeginResourceLifetimeInstruction begin, bool isUAV)
+        public BeginResourceExecutor(Vortice.DXGI.Format backBufferFormat, BeginResourceLifetimeInstruction begin, IReadOnlySet<ResourceAccessType> accessTypes)
         {
             this.begin = begin;
-            this.isUAV = isUAV;
+            this.accessTypes = accessTypes;
             this.backBufferFormat = backBufferFormat;
         }
 
@@ -51,7 +52,7 @@ namespace Renderer.Direct3D12.Graph
                 Height = (uint)(specificDimensions?.Height ?? screenSize.Height),
                 Width = (ulong)(specificDimensions?.Width ?? screenSize.Width),
                 Layout = Vortice.Direct3D12.TextureLayout.Unknown,
-                Flags = isUAV ? Vortice.Direct3D12.ResourceFlags.AllowUnorderedAccess : Vortice.Direct3D12.ResourceFlags.None,
+                Flags = GraphMapper.MapResourceFlags(accessTypes),
             };
         }
 

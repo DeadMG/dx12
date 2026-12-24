@@ -23,8 +23,6 @@ namespace Renderer.FrameGraph
             return Resources.FirstOrDefault(r => r.Resource == resource)
                 ?? throw new ArgumentException($"Resource {resource.Key.Description} is not used by this graph.", nameof(resource));
         }
-
-        public bool IsUnorderedAccess(IGraphResource resource) => GetResource(resource).IsUnorderedAccess;
     }
 
     public class AnalyzedResource
@@ -32,9 +30,9 @@ namespace Renderer.FrameGraph
         public required IGraphResource Resource { get; init; }
 
         /// <summary>
-        /// True if any operation accesses the resource as an unordered access view, so the backend
-        /// must create it with UAV access. Never true for the graph output.
+        /// Every way that the graph's operations access the resource, so the backend can create it
+        /// to support them all. Never includes unordered access for the graph output.
         /// </summary>
-        public required bool IsUnorderedAccess { get; init; }
+        public required IReadOnlySet<ResourceAccessType> AccessTypes { get; init; }
     }
 }
