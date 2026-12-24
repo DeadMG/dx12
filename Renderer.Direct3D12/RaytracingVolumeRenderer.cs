@@ -74,6 +74,8 @@ namespace Renderer.Direct3D12
                 DepthIndex = heap.Add2DUAV(context.GraphResourceMapping[operation.OutputDepth]),
                 NormalRoughnessIndex = heap.Add2DUAV(context.GraphResourceMapping[operation.OutputNormalRoughness]),
                 MotionVectorsIndex = heap.Add2DUAV(context.GraphResourceMapping[operation.OutputMotionVectors]),
+                SpecularAlbedoIndex = heap.Add2DUAV(context.GraphResourceMapping[operation.OutputSpecularAlbedo]),
+                SpecularHitDistanceIndex = heap.Add2DUAV(context.GraphResourceMapping[operation.OutputSpecularHitDistance]),
             };
 
             var previous = PreviousFrame(operation);
@@ -147,6 +149,8 @@ namespace Renderer.Direct3D12
                 DepthTextureIndex = outputs.DepthIndex,
                 NormalRoughnessTextureIndex = outputs.NormalRoughnessIndex,
                 MotionVectorsTextureIndex = outputs.MotionVectorsIndex,
+                SpecularAlbedoTextureIndex = outputs.SpecularAlbedoIndex,
+                SpecularHitDistanceTextureIndex = outputs.SpecularHitDistanceIndex,
                 MaxDepth = camera.FarPlane,
                 WorldToClip = camera.ViewProjection,
                 PreviousWorldToClip = previousCamera.ViewProjection,

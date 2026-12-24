@@ -107,6 +107,8 @@ namespace Renderer.Direct3D12.Shaders
                 DepthTextureIndex = outputs.DepthIndex,
                 NormalRoughnessTextureIndex = outputs.NormalRoughnessIndex,
                 MotionVectorsTextureIndex = outputs.MotionVectorsIndex,
+                SpecularAlbedoTextureIndex = outputs.SpecularAlbedoIndex,
+                SpecularHitDistanceTextureIndex = outputs.SpecularHitDistanceIndex,
                 CameraForwards = camera.TargetDirection,
                 ObjectToClip = worldMatrix * camera.ViewProjection,
                 PreviousObjectToClip = previousWorldMatrix * previousCamera.ViewProjection,

@@ -5,6 +5,7 @@
 #include "../Sampling.hlsl"
 #include "../Power.hlsl"
 #include "../Motion.hlsl"
+#include "../Specular.hlsl"
 
 struct ObjectRadianceParameters
 {
@@ -22,6 +23,8 @@ struct ObjectRadianceParameters
     uint DepthTextureIndex;
     uint NormalRoughnessTextureIndex;
     uint MotionVectorsTextureIndex;
+    uint SpecularAlbedoTextureIndex;
+    uint SpecularHitDistanceTextureIndex;
     
     float4x4 ObjectToClip;
     float4x4 PreviousObjectToClip;
@@ -138,6 +141,12 @@ void ObjectRadiance(inout RadiancePayload payload, TriangleAttributes attrib)
         float4 objectPosition = float4(ObjectRayOrigin() + (RayTCurrent() * ObjectRayDirection()), 1);
         RWTexture2D<float2> MotionVectorsTexture = ResourceDescriptorHeap[Settings.MotionVectorsTextureIndex];
         MotionVectorsTexture[index] = motionVector(mul(Settings.ObjectToClip, objectPosition), mul(Settings.PreviousObjectToClip, objectPosition));
+        
+        RWTexture2D<float4> SpecularAlbedoTexture = ResourceDescriptorHeap[Settings.SpecularAlbedoTextureIndex];
+        SpecularAlbedoTexture[index] = float4(noSpecularAlbedo, 1);
+        
+        RWTexture2D<float> SpecularHitDistanceTexture = ResourceDescriptorHeap[Settings.SpecularHitDistanceTextureIndex];
+        SpecularHitDistanceTexture[index] = noSpecularHitDistance;
         
         RWTexture2D<float4> outputTexture = ResourceDescriptorHeap[Settings.OutputTextureIndex];
         float3 incomingLight = monteCarlo(ResourceDescriptorHeap[Settings.TLASIndex], ResourceDescriptorHeap[Settings.LightsIndex], depth, normal, startPosition, t.Colour, seed);

@@ -2,6 +2,7 @@
 #include "../Constants.hlsl"
 #include "../Structured.hlsl"
 #include "../Motion.hlsl"
+#include "../Specular.hlsl"
 
 struct StarfieldParameters
 {
@@ -19,6 +20,8 @@ struct StarfieldParameters
     uint DepthTextureIndex;
     uint NormalRoughnessTextureIndex;
     uint MotionVectorsTextureIndex;
+    uint SpecularAlbedoTextureIndex;
+    uint SpecularHitDistanceTextureIndex;
     
     float4x4 WorldToClip;
     float4x4 PreviousWorldToClip;
@@ -138,6 +141,12 @@ void RadianceMiss(inout RadiancePayload payload)
         float4 starDirection = float4(direction, 0);
         RWTexture2D<float2> MotionVectorsTexture = ResourceDescriptorHeap[Parameters.MotionVectorsTextureIndex];
         MotionVectorsTexture[DispatchRaysIndex().xy] = motionVector(mul(Parameters.WorldToClip, starDirection), mul(Parameters.PreviousWorldToClip, starDirection));
+        
+        RWTexture2D<float4> SpecularAlbedoTexture = ResourceDescriptorHeap[Parameters.SpecularAlbedoTextureIndex];
+        SpecularAlbedoTexture[DispatchRaysIndex().xy] = float4(noSpecularAlbedo, 1);
+        
+        RWTexture2D<float> SpecularHitDistanceTexture = ResourceDescriptorHeap[Parameters.SpecularHitDistanceTextureIndex];
+        SpecularHitDistanceTexture[DispatchRaysIndex().xy] = noSpecularHitDistance;
         
         RWTexture2D<float4> outputTexture = ResourceDescriptorHeap[Parameters.OutputTextureIndex];
         outputTexture[DispatchRaysIndex().xy] = starColour;
