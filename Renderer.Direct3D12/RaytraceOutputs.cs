@@ -10,5 +10,7 @@
         public required uint DepthIndex { get; init; }
         public required uint NormalRoughnessIndex { get; init; }
         public required uint MotionVectorsIndex { get; init; }
+        public required uint SpecularAlbedoIndex { get; init; }
+        public required uint SpecularHitDistanceIndex { get; init; }
     }
 }

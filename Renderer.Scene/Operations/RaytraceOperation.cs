@@ -16,6 +16,10 @@ namespace Renderer.Scene.Operations
         // Where each pixel's surface was last frame, relative to where it is now, in pixels and without jitter.
         public required IGraphResource OutputMotionVectors { get; init; }
 
+        // Constant until materials have specular properties, but DLSS needs them as inputs.
+        public required IGraphResource OutputSpecularAlbedo { get; init; }
+        public required IGraphResource OutputSpecularHitDistance { get; init; }
+
         public required Volume Volume { get; init; }
         public required Camera Camera { get; init; }
 
@@ -27,6 +31,8 @@ namespace Renderer.Scene.Operations
             new ResourceAccess { Resource = OutputNormalRoughness, Type = ResourceAccessType.UnorderedAccessView, Mode = ResourceAccessMode.Write },
             new ResourceAccess { Resource = OutputAlbedo, Type = ResourceAccessType.UnorderedAccessView, Mode = ResourceAccessMode.Write },
             new ResourceAccess { Resource = OutputMotionVectors, Type = ResourceAccessType.UnorderedAccessView, Mode = ResourceAccessMode.Write },
+            new ResourceAccess { Resource = OutputSpecularAlbedo, Type = ResourceAccessType.UnorderedAccessView, Mode = ResourceAccessMode.Write },
+            new ResourceAccess { Resource = OutputSpecularHitDistance, Type = ResourceAccessType.UnorderedAccessView, Mode = ResourceAccessMode.Write },
         ];
 
         public GraphSyncType SyncType => GraphSyncType.Raytrace;
