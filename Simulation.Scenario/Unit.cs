@@ -1,60 +1,60 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Immutable;
 using System.Linq;
 using Simulation.Physics;
 using System.Numerics;
 
 namespace Simulation
 {
+    /// <summary>
+    /// The state of a unit at one moment. Changing a unit makes a new instance with the same Id,
+    /// so hold on to the Id, not the instance, to follow a unit over time.
+    /// </summary>
     public class Unit : IBoundable
     {
-        private Vector3 position;
-        private Quaternion orientation;
-
-        private readonly Player player;
-        private readonly Blueprint blueprint;
+        private readonly Lazy<AABB> boundingBox;
 
         public Unit(Player player, Blueprint blueprint, Vector3 position, Quaternion orientation)
+            : this(Guid.NewGuid(), player, blueprint, position, orientation, 0, ImmutableQueue<IOrder>.Empty)
         {
-            this.position = position;
-            this.orientation = orientation;
-            this.player = player;
-            this.blueprint = blueprint;
         }
 
-        public float Velocity = 0;
-        public Vector3 Position { get { return position; } set { position = value; Clear(); } }
-        public Quaternion Orientation { get { return orientation; } set { orientation = value; Clear(); } }
-
-        public Player Player => player;
-        public Blueprint Blueprint => blueprint;
-        public Queue<IOrder> Orders { get; } = new Queue<IOrder>();
-
-        private AABB? boundingBox;
-        public AABB BoundingBox
+        private Unit(Guid id, Player player, Blueprint blueprint, Vector3 position, Quaternion orientation, float velocity, ImmutableQueue<IOrder> orders)
         {
-            get
-            {
-                if (boundingBox != null) return boundingBox.Value;
-                boundingBox = AABB.FromVertices(Blueprint.Mesh.Vertices.Select(v => Vector3.Transform(v.Position, WorldMatrix)));
-                return boundingBox.Value;
-            }
+            Id = id;
+            Player = player;
+            Blueprint = blueprint;
+            Position = position;
+            Orientation = orientation;
+            Velocity = velocity;
+            Orders = orders;
+
+            WorldMatrix = Matrix4x4.CreateFromQuaternion(orientation) * Matrix4x4.CreateTranslation(position);
+
+            // Lazy because it visits every vertex, and any thread may be the first to ask for it.
+            boundingBox = new Lazy<AABB>(() => AABB.FromVertices(Blueprint.Mesh.Vertices.Select(v => Vector3.Transform(v.Position, WorldMatrix))));
         }
 
-        private Matrix4x4? worldMatrix;
-        public Matrix4x4 WorldMatrix
+        public Guid Id { get; }
+        public Player Player { get; }
+        public Blueprint Blueprint { get; }
+
+        public Vector3 Position { get; }
+        public Quaternion Orientation { get; }
+        public float Velocity { get; }
+        public ImmutableQueue<IOrder> Orders { get; }
+
+        public Matrix4x4 WorldMatrix { get; }
+        public AABB BoundingBox => boundingBox.Value;
+
+        public Unit WithMovement(Vector3 position, Quaternion orientation, float velocity)
         {
-            get
-            {
-                if (worldMatrix.HasValue) return worldMatrix.Value;
-                worldMatrix = Matrix4x4.CreateFromQuaternion(Orientation) * Matrix4x4.CreateTranslation(Position);
-                return worldMatrix.Value;
-            }
+            return new Unit(Id, Player, Blueprint, position, orientation, velocity, Orders);
         }
 
-        private void Clear()
+        public Unit WithOrders(ImmutableQueue<IOrder> orders)
         {
-            worldMatrix = null;
-            boundingBox = null;
+            return new Unit(Id, Player, Blueprint, Position, Orientation, Velocity, orders);
         }
     }
 }

@@ -11,7 +11,7 @@ namespace UI.Renderers
 
         public SRGBA HighlightLineColour = new SRGBA { B = 1, G = 1, R = 1, A = 1 };
 
-        public void RenderHighlight(Camera camera, HashSet<Unit> highlight, IDraw draw)
+        public void RenderHighlight(Camera camera, IReadOnlyCollection<Unit> highlight, IDraw draw)
         {
             if (highlight.Count == 0) return;
 

@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using Data.Space;
 using Simulation;
 using System.Numerics;
@@ -17,18 +18,22 @@ namespace UI
             this.currentVolume = currentVolume;
         }
 
-        public Unit? Hover { get; set; }
-        public HashSet<Unit> Highlight { get; } = new HashSet<Unit>();
-        public HashSet<Unit> Selection { get; } = new HashSet<Unit>();
-        public Dictionary<Volume, Camera> Cameras { get; } = new Dictionary<Volume, Camera>();
+        // Units and volumes are replaced whenever they change, so these refer to them by Id.
+        public Guid? Hover { get; set; }
+        public HashSet<Guid> Highlight { get; } = new HashSet<Guid>();
+        public HashSet<Guid> Selection { get; } = new HashSet<Guid>();
+        public Dictionary<Guid, Camera> Cameras { get; } = new Dictionary<Guid, Camera>();
         public ScreenRectangle? SelectionBox { get; set; }
 
-        public Camera CameraFor(Volume volume)
+        public Camera CameraFor(Guid volumeId)
         {
-            if (!Cameras.ContainsKey(volume)) Cameras[volume] = new Camera(new CameraData(screenSize, new Vector3(0, 30, 0), Quaternion.CreateFromAxisAngle(new Vector3(1, 0, 0), 90f.ToRadians()), 45f));
-            return Cameras[volume];
+            if (!Cameras.ContainsKey(volumeId)) Cameras[volumeId] = new Camera(new CameraData(screenSize, new Vector3(0, 30, 0), Quaternion.CreateFromAxisAngle(new Vector3(1, 0, 0), 90f.ToRadians()), 45f));
+            return Cameras[volumeId];
         }
 
+        /// <summary>
+        /// The state of the volume being shown. Rendering reads this, so only change it between frames.
+        /// </summary>
         public Volume CurrentVolume
         {
             get => currentVolume;
@@ -42,19 +47,19 @@ namespace UI
             {
                 screenSize = value;
 
-                var volumes = Cameras.Keys.ToArray();
-                foreach (var volume in volumes)
+                var volumeIds = Cameras.Keys.ToArray();
+                foreach (var volumeId in volumeIds)
                 {
-                    var existing = Cameras[volume];
-                    Cameras[volume] = new Camera(existing.Data with { ScreenSize = value });
+                    var existing = Cameras[volumeId];
+                    Cameras[volumeId] = new Camera(existing.Data with { ScreenSize = value });
                 }
             }
         }
 
         public Camera CurrentCamera
         {
-            get { return CameraFor(currentVolume); }
-            set { Cameras[currentVolume] = value; }
+            get { return CameraFor(currentVolume.Id); }
+            set { Cameras[currentVolume.Id] = value; }
         }
     }
 }

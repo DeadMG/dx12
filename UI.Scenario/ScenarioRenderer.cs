@@ -1,4 +1,5 @@
-﻿using Renderer.Scene.UI;
+﻿using System.Linq;
+using Renderer.Scene.UI;
 using UI.Renderers;
 
 namespace UI
@@ -20,11 +21,14 @@ namespace UI
 
         public void Render(IDraw draw)
         {
-            HighlightRenderer.RenderHighlight(scenario.CurrentCamera, scenario.Highlight, draw);
-            HoverRenderer.RenderHover(scenario.CurrentCamera, scenario.Hover, draw);
-            OrderRenderer.Render(scenario.CurrentCamera, scenario.CurrentVolume, draw);
+            var volume = scenario.CurrentVolume;
+            var hover = scenario.Hover is { } hoverId ? volume.Find([hoverId]).FirstOrDefault() : null;
+
+            HighlightRenderer.RenderHighlight(scenario.CurrentCamera, volume.Find(scenario.Highlight).ToArray(), draw);
+            HoverRenderer.RenderHover(scenario.CurrentCamera, hover, draw);
+            OrderRenderer.Render(scenario.CurrentCamera, volume, draw);
             if (scenario.SelectionBox != null) SelectionBoxRenderer.RenderSelectionBox(scenario.SelectionBox.Value, draw);
-            SelectionRenderer.RenderSelection(scenario.CurrentCamera, scenario.Selection, draw);
+            SelectionRenderer.RenderSelection(scenario.CurrentCamera, volume.Find(scenario.Selection).ToArray(), draw);
         }
     }
 }
