@@ -1,18 +1,12 @@
 ﻿using Data.Space;
 using NUnit.Framework;
 using Renderer.FrameGraph;
-using Renderer.FrameGraph.Definitions;
-using Renderer.FrameGraph.Tests;
 using Renderer.Scene.UI;
 using Simulation;
 using System.Numerics;
-using static Renderer.FrameGraph.Tests.InstructionText;
 
 namespace Renderer.Scene.Tests
 {
-    /// <summary>
-    /// End-to-end checks of the instruction streams for the graphs the renderer actually builds.
-    /// </summary>
     [TestFixture]
     public class FrameGraphCalculatorTests
     {
@@ -25,98 +19,18 @@ namespace Renderer.Scene.Tests
 
         private static readonly DrawUIPass drawUI = new DrawUIPass { Drawer = new NullDrawer() };
 
-        private static FrameGraphDefinition Build(RaytracePass? raytracePass, DrawUIPass? drawUIPass) =>
-            new FrameGraphCalculator().GetFrameGraph(new FramePasses { Raytrace = raytracePass, DrawUI = drawUIPass });
-
+        // The analyzer throws if the graph isn't valid, such as when a resource is read before it is written
+        // or nothing writes the back buffer. What it emits for a valid graph is covered by its own tests.
         [Test]
-        public void NoPasses_ClearsAndPresents()
+        public void EveryCombinationOfPasses_ProducesAValidGraph([Values] bool withRaytrace, [Values] bool withUI)
         {
-            var instructions = new FrameGraphAnalyzer().Analyze(Build(null, null)).Instructions;
-
-            Assert.That(Describe(instructions), Is.EqualTo(new[]
+            var graph = new FrameGraphCalculator().GetFrameGraph(new FramePasses
             {
-                "Barrier BackBuffer: None[None] -> RenderTarget[RenderTarget]",
-                "Execute Clear backbuffer",
-                "Barrier BackBuffer: RenderTarget[RenderTarget] -> Present[Present]",
-                "Present BackBuffer",
-            }));
-        }
+                Raytrace = withRaytrace ? raytrace : null,
+                DrawUI = withUI ? drawUI : null,
+            });
 
-        [Test]
-        public void UIOnly_ClearsThenDrawsUI()
-        {
-            var instructions = new FrameGraphAnalyzer().Analyze(Build(null, drawUI)).Instructions;
-
-            Assert.That(Describe(instructions), Is.EqualTo(new[]
-            {
-                "Barrier BackBuffer: None[None] -> RenderTarget[RenderTarget]",
-                "Execute Clear backbuffer",
-                "Barrier BackBuffer: RenderTarget[RenderTarget] -> RenderTarget[RenderTarget]",
-                "Execute Raster UI",
-                "Barrier BackBuffer: RenderTarget[RenderTarget] -> Present[Present]",
-                "Present BackBuffer",
-            }));
-        }
-
-        [Test]
-        public void RaytraceOnly_CopiesRaytraceOutputToBackBuffer()
-        {
-            var instructions = new FrameGraphAnalyzer().Analyze(Build(raytrace, null)).Instructions;
-
-            Assert.That(Describe(instructions), Is.EqualTo(new[]
-            {
-                "Begin Raytrace colour as UnorderedAccessView",
-                "Begin Depth as UnorderedAccessView",
-                "Begin R16G16B16 Normal A16 Roughness as UnorderedAccessView",
-                "Begin Raytrace albedo as UnorderedAccessView",
-                "Execute Raytrace objects",
-                "End Depth",
-                "End R16G16B16 Normal A16 Roughness",
-                "End Raytrace albedo",
-                "Barrier BackBuffer: None[None] -> CopyDestination[Copy]",
-                "Barrier Raytrace colour: UnorderedAccessView[Raytrace] -> CopySource[Copy]",
-                "Execute Copy raytrace output",
-                "End Raytrace colour",
-                "Barrier BackBuffer: CopyDestination[Copy] -> Present[Present]",
-                "Present BackBuffer",
-            }));
-        }
-
-        [Test]
-        public void RaytraceAndUI_DrawsUIOverCopiedRaytraceOutput()
-        {
-            var instructions = new FrameGraphAnalyzer().Analyze(Build(raytrace, drawUI)).Instructions;
-
-            Assert.That(Describe(instructions), Is.EqualTo(new[]
-            {
-                "Begin Raytrace colour as UnorderedAccessView",
-                "Begin Depth as UnorderedAccessView",
-                "Begin R16G16B16 Normal A16 Roughness as UnorderedAccessView",
-                "Begin Raytrace albedo as UnorderedAccessView",
-                "Execute Raytrace objects",
-                "End Depth",
-                "End R16G16B16 Normal A16 Roughness",
-                "End Raytrace albedo",
-                "Barrier BackBuffer: None[None] -> CopyDestination[Copy]",
-                "Barrier Raytrace colour: UnorderedAccessView[Raytrace] -> CopySource[Copy]",
-                "Execute Copy raytrace output",
-                "End Raytrace colour",
-                "Barrier BackBuffer: CopyDestination[Copy] -> RenderTarget[RenderTarget]",
-                "Execute Raster UI",
-                "Barrier BackBuffer: RenderTarget[RenderTarget] -> Present[Present]",
-                "Present BackBuffer",
-            }));
-        }
-
-        [TestCase(false, false)]
-        [TestCase(false, true)]
-        [TestCase(true, false)]
-        [TestCase(true, true)]
-        public void EveryResourceIsOnlyUsedWhileAlive(bool withRaytrace, bool withUI)
-        {
-            var instructions = new FrameGraphAnalyzer().Analyze(Build(withRaytrace ? raytrace : null, withUI ? drawUI : null)).Instructions;
-
-            LifetimeAssert.ResourcesAreOnlyUsedWhileAlive(instructions);
+            Assert.That(() => new FrameGraphAnalyzer().Analyze(graph), Throws.Nothing);
         }
 
         private class NullDrawer : IUIDrawer

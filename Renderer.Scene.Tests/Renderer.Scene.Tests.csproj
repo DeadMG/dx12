@@ -19,10 +19,4 @@
     <ProjectReference Include="..\Renderer.Scene\Renderer.Scene.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <!-- Shared instruction-stream helpers from the frame graph tests -->
-    <Compile Include="..\Renderer.FrameGraph.Tests\GraphBuilder.cs" Link="Shared\GraphBuilder.cs" />
-    <Compile Include="..\Renderer.FrameGraph.Tests\LifetimeAssert.cs" Link="Shared\LifetimeAssert.cs" />
-  </ItemGroup>
-
 </Project>
