@@ -33,6 +33,7 @@ namespace Renderer.Direct3D12
         private readonly MapResourceCache mapResourceCache;
         private readonly MeshResourceCache meshResourceCache;
 
+        private bool debug;
         private BackBuffers backBuffers;
 
         public Direct3D12Renderer(IntPtr hWnd, ScreenSize size, Options options)
@@ -45,8 +46,9 @@ namespace Renderer.Direct3D12
             
             if (options.DXGIBreak)
             {
-                using (var queue = TryGetDebugInterface<Vortice.DXGI.Debug.IDXGIInfoQueue>())
+                using (var queue = TryGetDxgiDebugInterface<Vortice.DXGI.Debug.IDXGIInfoQueue>())
                 {
+                    debug = queue != null;
                     queue?.SetBreakOnSeverity(Vortice.DXGI.DXGI.DebugAll, Vortice.DXGI.Debug.InfoQueueMessageSeverity.Corruption, true);
                     queue?.SetBreakOnSeverity(Vortice.DXGI.DXGI.DebugAll, Vortice.DXGI.Debug.InfoQueueMessageSeverity.Error, true);
                     queue?.SetBreakOnSeverity(Vortice.DXGI.DXGI.DebugAll, Vortice.DXGI.Debug.InfoQueueMessageSeverity.Warning, true);
@@ -55,15 +57,15 @@ namespace Renderer.Direct3D12
 
             if (options.D3DDebugLayer)
             {
-                using (var debug = Vortice.Direct3D12.D3D12.D3D12GetDebugInterface<Vortice.Direct3D12.Debug.ID3D12Debug>())
+                using (var debug = TryGetD3D12DebugInterface<Vortice.Direct3D12.Debug.ID3D12Debug>())
                 {
                     debug?.EnableDebugLayer();
                 }
             }
 
-            using (var factory = Vortice.DXGI.DXGI.CreateDXGIFactory2<Vortice.DXGI.IDXGIFactory5>(Debug))
+            using (var factory = Vortice.DXGI.DXGI.CreateDXGIFactory2<Vortice.DXGI.IDXGIFactory5>(debug))
             {
-                using (var debug = Vortice.Direct3D12.D3D12.D3D12GetDebugInterface<Vortice.Direct3D12.ID3D12DeviceRemovedExtendedDataSettings>())
+                using (var debug = TryGetD3D12DebugInterface<Vortice.Direct3D12.ID3D12DeviceRemovedExtendedDataSettings>())
                 {
                     debug?.SetAutoBreadcrumbsEnablement(Vortice.Direct3D12.DredEnablement.ForcedOn);
                     debug?.SetPageFaultEnablement(Vortice.Direct3D12.DredEnablement.ForcedOn);
@@ -193,11 +195,11 @@ namespace Renderer.Direct3D12
             backBuffers.Dispose();
             disposeTracker.Dispose();
 
-            using (var queue = TryGetDebugInterface<Vortice.DXGI.Debug.IDXGIInfoQueue>())
+            using (var queue = TryGetDxgiDebugInterface<Vortice.DXGI.Debug.IDXGIInfoQueue>())
             {
                 queue?.SetBreakOnSeverity(Vortice.DXGI.DXGI.DebugAll, Vortice.DXGI.Debug.InfoQueueMessageSeverity.Warning, false);
 
-                using (var dxgiDebug = TryGetDebugInterface<Vortice.DXGI.Debug.IDXGIDebug>())
+                using (var dxgiDebug = TryGetDxgiDebugInterface<Vortice.DXGI.Debug.IDXGIDebug>())
                 {
                     dxgiDebug?.ReportLiveObjects(Vortice.DXGI.DXGI.DebugAll, Vortice.DXGI.Debug.ReportLiveObjectFlags.IgnoreInternal | Vortice.DXGI.Debug.ReportLiveObjectFlags.Detail);
                 }
@@ -215,17 +217,18 @@ namespace Renderer.Direct3D12
             }
         }
 
-        private T? TryGetDebugInterface<T>()
+        private T? TryGetDxgiDebugInterface<T>()
             where T : ComObject
         {
             if (Vortice.DXGI.DXGI.DXGIGetDebugInterface1<T>(out var obj).Success) return obj;
             return null;
         }
 
-#if DEBUG
-        private bool Debug => true;
-#else
-        private bool Debug => false;
-#endif
+        private T? TryGetD3D12DebugInterface<T>()
+            where T : ComObject
+        {
+            if (Vortice.Direct3D12.D3D12.D3D12GetDebugInterface<T>(out var obj).Success) return obj;
+            return null;
+        }
     }
 }
