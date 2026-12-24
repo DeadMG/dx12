@@ -1,18 +1,19 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Data.Mesh;
+﻿using Data.Mesh;
 using Data.Space;
 using Platform.Contracts;
+using Renderer.Direct3D12.Shaders.Data;
 using Renderer.Direct3D12.UIDraw;
 using Renderer.FrameGraph;
+using Renderer.FrameGraph.Definitions;
 using Renderer.Scene;
 using SharpGen.Runtime;
-using System.Runtime.InteropServices;
-using Util;
+using System;
+using System.Collections.Generic;
 using System.Diagnostics;
-using Renderer.FrameGraph.Definitions;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using Util;
 
 namespace Renderer.Direct3D12
 {
@@ -105,7 +106,7 @@ namespace Renderer.Direct3D12
                     Width = Math.Max(size.Width, (ushort)1),
                     Height = Math.Max(size.Height, (ushort)1),
                     BufferCount = 3,
-                    Format = Vortice.DXGI.Format.B8G8R8A8_UNorm,
+                    Format = Vortice.DXGI.Format.R8G8B8A8_UNorm,
                     Stereo = false,
                     SampleDescription = new Vortice.DXGI.SampleDescription { Count = 1, Quality = 0 },
                     BufferUsage = Vortice.DXGI.Usage.RenderTargetOutput,
@@ -138,7 +139,59 @@ namespace Renderer.Direct3D12
       
             raytraceVolumeRenderer = disposeTracker.Track(new RaytracingVolumeRenderer(device, commandList, meshResourceCache, mapResourceCache));
             uIRenderer = disposeTracker.Track(new UIRenderer(device, commandList, swapChain.Description1.Format));
-            graphExecutor = new GraphExecutor(swapChain.Description1.Format, directCommandQueue, swapChain, uIRenderer, raytraceVolumeRenderer);
+
+            var tonemapPixelShader = disposeTracker.Track(new Shaders.Rasteriser.Tonemap.RasterPixel(device));
+            var tonemapVertexShader = disposeTracker.Track(new Shaders.Rasteriser.Tonemap.FullscreenQuad(device));
+
+            var tonemapPipelineState = disposeTracker.Track(device.CreateGraphicsPipelineState(new Vortice.Direct3D12.GraphicsPipelineStateDescription
+            {
+                VertexShader = tonemapVertexShader.DXIL,
+                PixelShader = tonemapPixelShader.DXIL,
+                RootSignature = tonemapPixelShader.RootSignature,
+                RenderTargetFormats = [Vortice.DXGI.Format.R8G8B8A8_UNorm_SRgb],
+                SampleMask = 0xFFFFFFFF,
+                SampleDescription = Vortice.DXGI.SampleDescription.Default,
+                NodeMask = 0,
+                Flags = Vortice.Direct3D12.PipelineStateFlags.None,
+                RasterizerState = new Vortice.Direct3D12.RasterizerDescription
+                {
+                    FillMode = Vortice.Direct3D12.FillMode.Solid,
+                    CullMode = Vortice.Direct3D12.CullMode.None,
+                    DepthClipEnable = false,
+                    MultisampleEnable = false,
+                },
+                PrimitiveTopologyType = Vortice.Direct3D12.PrimitiveTopologyType.Triangle,
+                DepthStencilState = new Vortice.Direct3D12.DepthStencilDescription
+                {
+                    StencilEnable = false,
+                    DepthEnable = false,
+                },
+                BlendState = new Vortice.Direct3D12.BlendDescription
+                {
+                    RenderTarget = new Vortice.Direct3D12.BlendDescription.RenderTarget__FixedBuffer
+                    {
+                        e0 = new Vortice.Direct3D12.RenderTargetBlendDescription
+                        {
+                            RenderTargetWriteMask = Vortice.Direct3D12.ColorWriteEnable.All,
+                            BlendEnable = true,
+                            SourceBlend = Vortice.Direct3D12.Blend.SourceAlpha,
+                            SourceBlendAlpha = Vortice.Direct3D12.Blend.One,
+                            DestinationBlend = Vortice.Direct3D12.Blend.InverseSourceAlpha,
+                            DestinationBlendAlpha = Vortice.Direct3D12.Blend.InverseSourceAlpha,
+                            BlendOperation = Vortice.Direct3D12.BlendOperation.Add,
+                            BlendOperationAlpha = Vortice.Direct3D12.BlendOperation.Add,
+                        }
+                    }
+                }
+            }));
+
+            graphExecutor = new GraphExecutor(swapChain.Description1.Format, 
+                directCommandQueue, 
+                swapChain, 
+                uIRenderer, 
+                raytraceVolumeRenderer,
+                tonemapPixelShader,
+                tonemapPipelineState);
         }
 
         public void Resize(ScreenSize size)

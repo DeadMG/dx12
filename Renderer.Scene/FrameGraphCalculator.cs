@@ -12,6 +12,7 @@ namespace Renderer.Scene
         private readonly static GraphResourceKey raytraceColourKey = new GraphResourceKey { Description = "Raytrace colour", Id = Guid.NewGuid() };
         private readonly static GraphResourceKey depthKey = new GraphResourceKey { Description = "Depth", Id = Guid.NewGuid() };
         private readonly static GraphResourceKey normalRoughnessKey = new GraphResourceKey { Description = "R16G16B16 Normal A16 Roughness", Id = Guid.NewGuid() };
+        private readonly static GraphResourceKey tonemapKey = new GraphResourceKey { Description = "Tonemap temp texture", Id = Guid.NewGuid() };
 
         public FrameGraphDefinition GetFrameGraph(FramePasses passes)
         {
@@ -42,20 +43,28 @@ namespace Renderer.Scene
 
         private IEnumerable<IGraphOperation> RaytracePass(IGraphResource target, RaytracePass pass)
         {
+            var tonemapTarget = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.BackBufferFormat }, Key = tonemapKey };
+
             var raytrace = new RaytraceOperation
             {
                 Volume = pass.Volume,
                 Camera = pass.Camera,
-                OutputAlbedo = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R8G8B8A8_UNorm }, Key = albedoKey },
-                OutputColour = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.BackBufferFormat }, Key = raytraceColourKey },
+                OutputAlbedo = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R16G16B16A16_F }, Key = albedoKey },
+                OutputColour = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R16G16B16A16_F }, Key = raytraceColourKey },
                 OutputDepth = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R32_F }, Key = depthKey },
                 OutputNormalRoughness = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R16G16B16A16_F }, Key = normalRoughnessKey },
                 Id = "Raytrace objects",
             };
 
-            var copy = new CopyOperation { Source = raytrace.OutputColour, Destination = target, Id = "Copy raytrace output" };
+            var tonemap = new TonemapOperation 
+            {
+                Source = raytrace.OutputColour,
+                Destination = tonemapTarget
+            };
 
-            return [raytrace, copy];
+            var copy = new CopyOperation { Source = tonemapTarget, Destination = target, Id = "Copy raytrace output" };
+
+            return [raytrace, tonemap, copy];
         }
 
         private IGraphOperation DrawUIPass(IGraphResource target, DrawUIPass pass)

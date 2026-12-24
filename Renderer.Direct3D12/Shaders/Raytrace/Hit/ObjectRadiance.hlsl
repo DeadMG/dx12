@@ -136,6 +136,6 @@ void ObjectRadiance(inout RadiancePayload payload, TriangleAttributes attrib)
     else
     {
         float3 incomingLight = monteCarlo(ResourceDescriptorHeap[Settings.TLASIndex], ResourceDescriptorHeap[Settings.LightsIndex], depth, normal, startPosition, t.Colour, seed);
-        Return(payload, float4(min(t.EmissionStrength * t.EmissionColour + incomingLight * t.Colour, float3(1, 1, 1)), 1));
+        Return(payload, float4(t.EmissionStrength * t.EmissionColour + incomingLight * t.Colour, 1));
     }
 }

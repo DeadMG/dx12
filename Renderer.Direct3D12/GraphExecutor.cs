@@ -18,14 +18,18 @@ namespace Renderer.Direct3D12
         private readonly Vortice.DXGI.Format backBufferFormat;
         private readonly UIRenderer renderer;
         private readonly RaytracingVolumeRenderer volumeRenderer;
+        private readonly Shaders.Rasteriser.Tonemap.RasterPixel tonemapShader;
+        private readonly Vortice.Direct3D12.ID3D12PipelineState tonemapPipelineState;
 
-        public GraphExecutor(Vortice.DXGI.Format backBufferFormat, Vortice.Direct3D12.ID3D12CommandQueue directQueue, Vortice.DXGI.IDXGISwapChain swapChain, UIRenderer renderer, RaytracingVolumeRenderer volumeRenderer)
+        public GraphExecutor(Vortice.DXGI.Format backBufferFormat, Vortice.Direct3D12.ID3D12CommandQueue directQueue, Vortice.DXGI.IDXGISwapChain swapChain, UIRenderer renderer, RaytracingVolumeRenderer volumeRenderer, Shaders.Rasteriser.Tonemap.RasterPixel tonemapShader, Vortice.Direct3D12.ID3D12PipelineState tonemapPipelineState)
         {
             this.backBufferFormat = backBufferFormat;
             this.directQueue = directQueue;
             this.swapChain = swapChain;
             this.renderer = renderer;
             this.volumeRenderer = volumeRenderer;
+            this.tonemapShader = tonemapShader;
+            this.tonemapPipelineState = tonemapPipelineState;
         }
 
         public void Execute(Vortice.Direct3D12.ID3D12Resource backBuffer, ScreenSize screenSize, FrameResources resources, FrameGraphAnalysis graphAnalysis)
@@ -64,6 +68,7 @@ namespace Renderer.Direct3D12
             if (operation is CopyOperation copy) return new CopyExecutor(copy);
             if (operation is RasterOperation raster) return new RasterUIExecutor(raster, renderer);
             if (operation is RaytraceOperation raytrace) return new RaytraceVolumeExecutor(volumeRenderer, raytrace);
+            if (operation is TonemapOperation tonemap) return new TonemapExecutor(tonemap, tonemapShader, tonemapPipelineState);
 
             throw new NotImplementedException();
         }

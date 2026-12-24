@@ -42,8 +42,8 @@ namespace Renderer.Direct3D12
         public TLASReservation ReserveRaytracingStructure() =>
             cbvUavSrvHeap.ReserveRaytracingStructure();
 
-        public Vortice.Direct3D12.CpuDescriptorHandle AddRenderTargetView(Vortice.Direct3D12.ID3D12Resource renderTarget) =>
-            renderTargetHeap.AddRenderTargetView(renderTarget).Handle;
+        public Vortice.Direct3D12.CpuDescriptorHandle AddRenderTargetView(Vortice.Direct3D12.ID3D12Resource renderTarget, Vortice.Direct3D12.RenderTargetViewDescription? desc = null) =>
+            renderTargetHeap.AddRenderTargetView(renderTarget, desc).Handle;
 
         public void Reset()
         {
@@ -185,13 +185,13 @@ namespace Renderer.Direct3D12
                 renderTargets.Clear();
             }
             
-            public DescriptorHeapSlot AddRenderTargetView(Vortice.Direct3D12.ID3D12Resource renderTarget)
+            public DescriptorHeapSlot AddRenderTargetView(Vortice.Direct3D12.ID3D12Resource renderTarget, Vortice.Direct3D12.RenderTargetViewDescription? desc)
             {
                 if (renderTargets.ContainsKey(renderTarget)) return renderTargets[renderTarget];
 
                 var slot = GetSlot();
                 renderTargets[renderTarget] = slot;
-                device.CreateRenderTargetView(renderTarget, null, slot.Handle);
+                device.CreateRenderTargetView(renderTarget, desc, slot.Handle);
                 return slot;
             }
         }

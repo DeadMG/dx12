@@ -2,7 +2,7 @@
 
 struct RadiancePayload
 {
-    uint8_t4_packed IncomingDepthOutgoingLight;
+    half4 IncomingDepthOutgoingLight;
 };
 
 // Attributes output by the raytracing when hitting a surface, here the barycentric coordinates
@@ -24,26 +24,21 @@ float3 barycentric(float2 bary)
 RadiancePayload Outgoing(uint currentDepth)
 {
     RadiancePayload payload;
-    payload.IncomingDepthOutgoingLight = currentDepth + 1;
+    payload.IncomingDepthOutgoingLight = half4(currentDepth + 1, 0, 0, 0);
     return payload;
 }
 
 uint GetDepth(RadiancePayload payload)
 {
-    return payload.IncomingDepthOutgoingLight;
+    return payload.IncomingDepthOutgoingLight.x;
 }
 
 void Return(inout RadiancePayload payload, float4 colour)
 {
-    payload.IncomingDepthOutgoingLight = pack_u8(colour * 255.0f);
-}
-
-void Return(inout RadiancePayload payload, float3 colour)
-{
-    Return(payload, float4(colour, 1));
+    payload.IncomingDepthOutgoingLight = colour;
 }
 
 float4 GetColour(RadiancePayload payload)
 {
-    return unpack_u8u32(payload.IncomingDepthOutgoingLight) / 255.0f;
+    return payload.IncomingDepthOutgoingLight;
 }
