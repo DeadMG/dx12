@@ -1,5 +1,6 @@
 ﻿using Renderer.FrameGraph.Definitions;
 using System;
+using System.Collections.Generic;
 
 namespace Renderer.Direct3D12.Graph
 {
@@ -29,6 +30,32 @@ namespace Renderer.Direct3D12.Graph
                 case ResourceAccessType.RenderTarget: return Vortice.Direct3D12.BarrierAccess.RenderTarget;
                 case ResourceAccessType.UnorderedAccessView: return Vortice.Direct3D12.BarrierAccess.UnorderedAccess;
                 case ResourceAccessType.None: return Vortice.Direct3D12.BarrierAccess.NoAccess;
+                default: throw new InvalidOperationException();
+            }
+        }
+
+        public static Vortice.Direct3D12.ResourceFlags MapResourceFlags(IEnumerable<ResourceAccessType> types)
+        {
+            var flags = Vortice.Direct3D12.ResourceFlags.None;
+
+            foreach (var type in types)
+            {
+                flags |= MapResourceFlags(type);
+            }
+
+            return flags;
+        }
+
+        private static Vortice.Direct3D12.ResourceFlags MapResourceFlags(ResourceAccessType type)
+        {
+            switch (type)
+            {
+                case ResourceAccessType.RenderTarget: return Vortice.Direct3D12.ResourceFlags.AllowRenderTarget;
+                case ResourceAccessType.UnorderedAccessView: return Vortice.Direct3D12.ResourceFlags.AllowUnorderedAccess;
+                case ResourceAccessType.CopySource:
+                case ResourceAccessType.CopyDestination:
+                case ResourceAccessType.Present:
+                case ResourceAccessType.None: return Vortice.Direct3D12.ResourceFlags.None;
                 default: throw new InvalidOperationException();
             }
         }

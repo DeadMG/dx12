@@ -26,7 +26,7 @@ namespace Renderer.FrameGraph.Tests
             var analysis = AnalyzeGraph(output, writeOutput);
 
             Assert.That(analysis.Resources.Select(r => r.Resource), Is.EqualTo(new[] { output }));
-            Assert.That(analysis.IsUnorderedAccess(output), Is.False);
+            Assert.That(analysis.GetResource(output).AccessTypes, Is.EquivalentTo(new[] { ResourceAccessType.RenderTarget }));
         }
 
         [Test]
@@ -46,40 +46,41 @@ namespace Renderer.FrameGraph.Tests
         }
 
         [Test]
-        public void ResourceWrittenAsUAV_IsUnorderedAccess()
+        public void AccessTypes_IncludeEveryUseNotJustTheFirst()
         {
             var texture = Texture("T");
-            var write = Op("Write", Raytrace, Write(texture, UnorderedAccessView));
+            var trace = Op("Trace", Raytrace, Write(texture, UnorderedAccessView));
+            var draw = Op("Draw", GraphSyncType.RenderTarget, ReadWrite(texture, ResourceAccessType.RenderTarget));
+            var copy = Op("Copy", Copy, Read(texture, CopySource), Write(output, CopyDestination));
 
-            var analysis = AnalyzeGraph(output, write, writeOutput);
+            var analysis = AnalyzeGraph(output, trace, draw, copy);
 
-            Assert.That(analysis.IsUnorderedAccess(texture), Is.True);
+            Assert.That(analysis.GetResource(texture).AccessTypes, Is.EquivalentTo(new[] { UnorderedAccessView, ResourceAccessType.RenderTarget, CopySource }));
         }
 
         [Test]
-        public void ResourceOnlyLaterReadAsUAV_IsUnorderedAccess()
+        public void AccessTypes_ListRepeatedUsesOnce()
         {
-            // The flag covers every access, not just the one that creates the resource.
             var texture = Texture("T");
-            var write = Op("Write", GraphSyncType.RenderTarget, Write(texture, ResourceAccessType.RenderTarget));
+            var write = Op("Write", Raytrace, Write(texture, UnorderedAccessView));
             var read = Op("Read", Raytrace, Read(texture, UnorderedAccessView));
 
             var analysis = AnalyzeGraph(output, write, read, writeOutput);
 
-            Assert.That(analysis.IsUnorderedAccess(texture), Is.True);
+            Assert.That(analysis.GetResource(texture).AccessTypes, Is.EquivalentTo(new[] { UnorderedAccessView }));
         }
 
         [Test]
-        public void ResourceNeverAccessedAsUAV_IsNotUnorderedAccess()
+        public void AccessTypes_AreTrackedSeparatelyForEachResource()
         {
             var texture = Texture("T");
-            var write = Op("Write", GraphSyncType.RenderTarget, Write(texture, ResourceAccessType.RenderTarget));
+            var write = Op("Write", Raytrace, Write(texture, UnorderedAccessView));
             var copy = Op("Copy", Copy, Read(texture, CopySource), Write(output, CopyDestination));
 
-            var analysis = AnalyzeGraph(output, write, copy);
+            var analysis = AnalyzeGraph(output, write, copy, writeOutput);
 
-            Assert.That(analysis.IsUnorderedAccess(texture), Is.False);
-            Assert.That(analysis.IsUnorderedAccess(output), Is.False);
+            Assert.That(analysis.GetResource(texture).AccessTypes, Is.EquivalentTo(new[] { UnorderedAccessView, CopySource }));
+            Assert.That(analysis.GetResource(output).AccessTypes, Is.EquivalentTo(new[] { CopyDestination, ResourceAccessType.RenderTarget }));
         }
 
         [Test]

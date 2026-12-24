@@ -15,20 +15,25 @@ namespace Renderer.FrameGraph
 
             // Every distinct resource, in the order it is first used.
             var resources = new List<IGraphResource>();
-            var unorderedAccessResources = new HashSet<IGraphResource>();
+            var accessTypes = new Dictionary<IGraphResource, HashSet<ResourceAccessType>>();
 
             foreach (var op in graph.Operations)
             {
                 foreach (var access in op.ResourceAccesses)
                 {
-                    if (!resources.Contains(access.Resource)) resources.Add(access.Resource);
-
-                    if (access.Type == ResourceAccessType.UnorderedAccessView)
+                    if (!accessTypes.ContainsKey(access.Resource))
                     {
-                        // The executor treats the output as the swap chain back buffer, which it
-                        // does not create with UAV access.
-                        if (access.Resource == graph.Output) throw new InvalidOperationException($"Graph output {graph.Output.Key.Description} may not be accessed as an unordered access view, by {op.GetType().Name} {op.Id}.");
-                        unorderedAccessResources.Add(access.Resource);
+                        resources.Add(access.Resource);
+                        accessTypes[access.Resource] = new HashSet<ResourceAccessType>();
+                    }
+
+                    accessTypes[access.Resource].Add(access.Type);
+
+                    // The executor treats the output as the swap chain back buffer, which it
+                    // does not create with UAV access.
+                    if (access.Type == ResourceAccessType.UnorderedAccessView && access.Resource == graph.Output)
+                    {
+                        throw new InvalidOperationException($"Graph output {graph.Output.Key.Description} may not be accessed as an unordered access view, by {op.GetType().Name} {op.Id}.");
                     }
 
                     if (lifetimes.ContainsKey(access.Resource))
@@ -162,7 +167,7 @@ namespace Renderer.FrameGraph
             return new FrameGraphAnalysis
             {
                 Instructions = instructions,
-                Resources = resources.Select(r => new AnalyzedResource { Resource = r, IsUnorderedAccess = unorderedAccessResources.Contains(r) }).ToList(),
+                Resources = resources.Select(r => new AnalyzedResource { Resource = r, AccessTypes = accessTypes[r] }).ToList(),
                 BackBuffer = graph.Output,
             };
         }

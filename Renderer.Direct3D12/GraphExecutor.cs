@@ -51,7 +51,7 @@ namespace Renderer.Direct3D12
         {
             if (instruction is ExecuteOperationInstruction op) return GetOperation(op.Operation);
             if (instruction is BarrierInstruction barrier) return new BarrierExecutor(barrier);
-            if (instruction is BeginResourceLifetimeInstruction begin) return new BeginResourceExecutor(backBufferFormat, begin, graphAnalysis.IsUnorderedAccess(begin.Resource));
+            if (instruction is BeginResourceLifetimeInstruction begin) return new BeginResourceExecutor(backBufferFormat, begin, graphAnalysis.GetResource(begin.Resource).AccessTypes);
             if (instruction is PresentInstruction) return new PresentExecutor(directQueue, swapChain);
             if (instruction is EndResourceLifetimeInstruction) return new Nothing();
 
