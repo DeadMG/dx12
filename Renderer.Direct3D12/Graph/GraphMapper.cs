@@ -67,7 +67,7 @@ namespace Renderer.Direct3D12.Graph
                 case GraphSyncType.Copy: return Vortice.Direct3D12.BarrierSync.Copy;
                 case GraphSyncType.Present: return Vortice.Direct3D12.BarrierSync.None;
                 case GraphSyncType.Raytrace: return Vortice.Direct3D12.BarrierSync.Raytracing;
-                case GraphSyncType.RenderTarget: return Vortice.Direct3D12.BarrierSync.RenderTarget;
+                case GraphSyncType.RenderTarget: return Vortice.Direct3D12.BarrierSync.Draw;
                 case GraphSyncType.None: return Vortice.Direct3D12.BarrierSync.None;
                 default: throw new InvalidOperationException();
             }
