@@ -36,13 +36,16 @@ namespace Renderer.Direct3D12
 
         public BufferView Allocate(uint alignment, uint elements, uint structureStride)
         {
-            var totalSize = (elements * structureStride).Align(alignment);
+            var totalSize = elements * structureStride;
+
+            // Views address the buffer in whole elements, so the offset must be a multiple of the stride too.
+            var offsetAlignment = NumericExtensions.LeastCommonMultiple(alignment, structureStride);
 
             lock (syncObject)
             {
                 foreach (var buffer in heapBuffers)
                 {
-                    var startOffset = buffer.CurrentUsage.Align(alignment);
+                    var startOffset = buffer.CurrentUsage.Align(offsetAlignment);
                     var endOffset = totalSize + startOffset;
 
                     if (endOffset < buffer.Resource.Description.Width)
