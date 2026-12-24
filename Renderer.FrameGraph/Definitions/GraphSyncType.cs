@@ -7,5 +7,6 @@
         RenderTarget,
         Present,
         None,
+        Compute,
     }
 }
