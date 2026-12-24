@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using Data.Space;
 using Platform.Contracts;
@@ -20,10 +21,12 @@ namespace Application
         private readonly LatestValue<ScreenPosition> mouseMoveEvent = new LatestValue<ScreenPosition>();
         private readonly Watch inputWatch = new Watch();
 
+        private readonly Simulation.Scenario scenario;
         private readonly UI.Scenario uiState;
 
-        public StandardControlScheme(UI.Scenario uiState)
+        public StandardControlScheme(Simulation.Scenario scenario, UI.Scenario uiState)
         {
+            this.scenario = scenario;
             this.uiState = uiState;
         }
 
@@ -54,7 +57,7 @@ namespace Application
             {
                 octree = octree ?? new Octree<Unit>(uiState.CurrentVolume.Units, uiState.CurrentVolume.Map.Dimensions);
 
-                uiState.Hover = At(uiState.CurrentCamera, Ray.FromScreen(mousePos.Value, uiState.ScreenSize, uiState.CurrentCamera.InverseViewProjection), octree);
+                uiState.Hover = At(uiState.CurrentCamera, Ray.FromScreen(mousePos.Value, uiState.ScreenSize, uiState.CurrentCamera.InverseViewProjection), octree)?.Id;
             }
 
             var leftDown = leftMouseDownEvent.Read();
@@ -69,7 +72,7 @@ namespace Application
 
                 var frustum = Frustum.FromScreen(ScreenRectangle.FromPoints(mousePos.Value, leftDown.Value), uiState.ScreenSize, uiState.CurrentCamera.InverseViewProjection);
                 uiState.Highlight.Clear();
-                octree.Intersect(uiState.Highlight, frustum);
+                uiState.Highlight.UnionWith(Within(frustum, octree).Select(x => x.Id));
                 uiState.SelectionBox = new ScreenRectangle { End = mousePos.Value, Start = leftDown.Value };
             }
 
@@ -81,14 +84,17 @@ namespace Application
                 uiState.SelectionBox = null;
 
                 var frustum = Frustum.FromScreen(selection.Value, uiState.ScreenSize, uiState.CurrentCamera.InverseViewProjection);
+                var selected = Within(frustum, octree);
                 uiState.Selection.Clear();
-                octree.Intersect(uiState.Selection, frustum);
 
-                if (selection.Value.End.Equals(selection.Value.Start) && uiState.Selection.Count > 1)
+                if (selection.Value.End.Equals(selection.Value.Start) && selected.Count > 1)
                 {
-                    var closest = uiState.Selection.MinBy(x => (x.Position - cameraData.Value.Position).Length());
-                    uiState.Selection.Clear();
-                    uiState.Selection.Add(closest);
+                    var closest = selected.MinBy(x => (x.Position - cameraData.Value.Position).Length())!;
+                    uiState.Selection.Add(closest.Id);
+                }
+                else
+                {
+                    uiState.Selection.UnionWith(selected.Select(x => x.Id));
                 }
             }
 
@@ -97,14 +103,7 @@ namespace Application
                 var location = Ray.FromScreen(rightMouseDown.Value, uiState.ScreenSize, uiState.CurrentCamera.InverseViewProjection);
 
                 var order = new MoveOrder { Destination = location.AtY0() };
-                foreach (var unit in uiState.Selection)
-                {
-                    if (!IsKeyDown(Key.Shift))
-                    {
-                        unit.Orders.Clear();
-                    }
-                    unit.Orders.Enqueue(order);
-                }
+                uiState.CurrentVolume = scenario.GiveOrder(uiState.CurrentVolume.Id, uiState.Selection, order, keepExisting: IsKeyDown(Key.Shift));
             }
 
             if (cameraData.Modified) uiState.CurrentCamera = new Camera(cameraData.Value);
@@ -162,6 +161,13 @@ namespace Application
         public void OnMouseMove(ScreenPosition pos)
         {
             mouseMoveEvent.Set(pos);
+        }
+
+        private HashSet<Unit> Within(Frustum frustum, Octree<Unit> octree)
+        {
+            var units = new HashSet<Unit>();
+            octree.Intersect(units, frustum);
+            return units;
         }
 
         private Unit? At(Camera camera, Ray ray, Octree<Unit> octree)

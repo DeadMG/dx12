@@ -11,7 +11,7 @@ namespace UI.Renderers
 
         public SRGBA SelectionLineColour = new SRGBA { B = 1, G = 1, R = 1, A = 0.5f };
 
-        public void RenderSelection(Camera camera, HashSet<Unit> selection, IDraw draw)
+        public void RenderSelection(Camera camera, IReadOnlyCollection<Unit> selection, IDraw draw)
         {
             if (selection.Count == 0) return;
 

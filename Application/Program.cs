@@ -120,12 +120,12 @@ namespace Application
                 Id = Guid.NewGuid(),
                 Name = "Test",
             };
-            var volume = scenario.AddVolume(map);
-
-            volume.Add(new Unit(player, print, new Vector3(8, 0, 8), Quaternion.Identity));
-            volume.Add(new Unit(player, print, new Vector3(-8, 0, 8), Quaternion.Identity));
-            volume.Add(new Unit(player, print, new Vector3(-8, 0, -8), Quaternion.Identity));
-            volume.Add(new Unit(player, print, new Vector3(8, 0, -8), Quaternion.Identity));
+            var volume = scenario.AddVolume(map, [
+                new Unit(player, print, new Vector3(8, 0, 8), Quaternion.Identity),
+                new Unit(player, print, new Vector3(-8, 0, 8), Quaternion.Identity),
+                new Unit(player, print, new Vector3(-8, 0, -8), Quaternion.Identity),
+                new Unit(player, print, new Vector3(8, 0, -8), Quaternion.Identity),
+            ]);
 
             var window = platform.CreateWindow();
             var screenSize = await window.GetSize();
@@ -133,7 +133,7 @@ namespace Application
             var uiState = new UI.Scenario(screenSize, volume);
             uiState.CurrentCamera = new Camera(uiState.CurrentCamera.Data with { Position = new Vector3(0, 30, 0), Orientation = Quaternion.CreateFromAxisAngle(new Vector3(1, 0, 0), 90f.ToRadians()) });
 
-            var controlScheme = new StandardControlScheme(uiState);
+            var controlScheme = new StandardControlScheme(scenario, uiState);
             var listener = new WindowListener(controlScheme);
             window.Listener = listener;
 
@@ -190,6 +190,9 @@ namespace Application
 
                 await sim.Update(simWatch.MarkTime());
                 await renderTask;
+
+                // The render task reads the UI state, so only show the new state once it has finished.
+                ui.CurrentVolume = sim.Volumes[ui.CurrentVolume.Id];
 
                 if (previousFrame == null)
                 {
