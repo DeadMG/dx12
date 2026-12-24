@@ -43,8 +43,6 @@ namespace Renderer.Scene
 
         private IEnumerable<IGraphOperation> RaytracePass(IGraphResource target, RaytracePass pass)
         {
-            var tonemapTarget = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.BackBufferFormat }, Key = tonemapKey };
-
             var raytrace = new RaytraceOperation
             {
                 Volume = pass.Volume,
@@ -56,15 +54,13 @@ namespace Renderer.Scene
                 Id = "Raytrace objects",
             };
 
-            var tonemap = new TonemapOperation 
+            var tonemap = new TonemapOperation
             {
                 Source = raytrace.OutputColour,
-                Destination = tonemapTarget
+                Destination = target
             };
 
-            var copy = new CopyOperation { Source = tonemapTarget, Destination = target, Id = "Copy raytrace output" };
-
-            return [raytrace, tonemap, copy];
+            return [raytrace, tonemap];
         }
 
         private IGraphOperation DrawUIPass(IGraphResource target, DrawUIPass pass)
