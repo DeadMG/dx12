@@ -56,7 +56,8 @@
     <ProjectReference Include="..\Util\Util.csproj" />
   </ItemGroup>
 
-  <Import Project="Renderer.Direct3D12.Generation.proj" />
+  <ItemGroup><InternalsVisibleTo Include="WarpProbe" /></ItemGroup>
+<Import Project="Renderer.Direct3D12.Generation.proj" />
 
   <ItemGroup>
     <UpToDateCheckInput Remove="Shaders\Raytrace\Direction.hlsl" />
