@@ -13,7 +13,7 @@ namespace Renderer.Direct3D12
         {
             if (cache.ContainsKey(map.Id)) return cache[map.Id];
 
-            var categories = map.StarCategories.OrderBy(x => x.Cutoff).Select(s => new Shaders.Data.StarCategory { Colour = s.Colour, Cutoff = s.Cutoff }).ToArray();
+            var categories = map.StarCategories.OrderBy(x => x.Cutoff).Select(s => new Shaders.Data.StarCategory { Colour = s.Colour.ToLinear(), Cutoff = s.Cutoff }).ToArray();
             var categoryBuffer = frameResources.UploadReadonly(categories);
 
             var mapData = new MapData

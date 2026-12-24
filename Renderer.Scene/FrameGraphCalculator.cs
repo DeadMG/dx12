@@ -25,7 +25,7 @@ namespace Renderer.Scene
             } 
             else
             {
-                presentDependencies.Add(new ClearOperation { Id = "Clear backbuffer", Target = backBuffer, ClearColour = new Data.Space.RGBA { A = 1, G = 0, B = 0, R = 0 } });
+                presentDependencies.Add(new ClearOperation { Id = "Clear backbuffer", Target = backBuffer, ClearColour = new Data.Space.SRGBA { A = 1, G = 0, B = 0, R = 0 } });
             }
 
             if (passes.DrawUI != null)

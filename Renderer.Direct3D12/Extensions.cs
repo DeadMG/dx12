@@ -11,7 +11,7 @@ namespace Renderer.Direct3D12
     internal static class Extensions
     {
         // Convert from "straight" alpha to "premultiplied" alpha
-        public static Vortice.Mathematics.Color AsColour4(this RGBA colour)
+        public static Vortice.Mathematics.Color AsColour4(this SRGBA colour)
         {
             return new Vortice.Mathematics.Color(colour.R * colour.A, colour.G * colour.A, colour.B * colour.A, colour.A);
         }

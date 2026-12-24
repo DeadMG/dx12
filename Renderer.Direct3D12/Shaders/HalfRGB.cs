@@ -16,7 +16,7 @@ namespace Renderer.Direct3D12.Shaders
         [FieldOffset(4)]
         public Half B;
 
-        public static implicit operator HalfRGB(RGB rgb)
+        public static implicit operator HalfRGB(SRGB rgb)
         {
             return new HalfRGB { R = (Half)rgb.R, G = (Half)rgb.G, B = (Half)rgb.B };
         }

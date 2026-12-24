@@ -33,6 +33,6 @@ namespace Simulation
     public struct StarCategory
     {
         public required float Cutoff { get; init; }
-        public required RGB Colour { get; init; }
+        public required SRGB Colour { get; init; }
     }
 }

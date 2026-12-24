@@ -93,7 +93,7 @@ namespace Renderer.Direct3D12.Shaders.Data {{
                 {
                     if (vector.Elements == 3 && memberName!.Contains("colour", StringComparison.InvariantCultureIgnoreCase))
                     {
-                        return "RGB";
+                        return "LinearRGB";
                     }
 
                     return $"Vector{vector.Elements}";

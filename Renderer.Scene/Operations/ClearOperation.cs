@@ -7,7 +7,7 @@ namespace Renderer.Scene.Operations
     public class ClearOperation : IGraphOperation
     {
         public required IGraphResource Target { get; init; }
-        public required RGBA ClearColour { get; init; }
+        public required SRGBA ClearColour { get; init; }
 
         public required string Id { get; init; }
 

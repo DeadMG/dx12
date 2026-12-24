@@ -57,32 +57,32 @@ namespace Application
                         new Material
                         {
                             EmissionStrength = 0,
-                            EmissionColour = new RGB(0, 0, 0),
-                            Colour = new RGB(0.1f, 0.1f, 1)
+                            EmissionColour = new LinearRGB(0, 0, 0),
+                            Colour = new SRGB(0.1f, 0.1f, 1)
                         },
                         new Material
                         {
                             EmissionStrength = 0,
-                            EmissionColour = new RGB(0, 0, 0),
-                            Colour = new RGB(0, 1, 0)
+                            EmissionColour = new LinearRGB(0, 0, 0),
+                            Colour = new SRGB(0, 1, 0)
                         },
                         new Material
                         {
                             EmissionStrength = 0,
-                            EmissionColour = new RGB(0, 0, 0),
-                            Colour = new RGB(1, 0, 0)
+                            EmissionColour = new LinearRGB(0, 0, 0),
+                            Colour = new SRGB(1, 0, 0)
                         },
                         new Material
                         {
                             EmissionStrength = 0f,
-                            EmissionColour = new RGB(1, 0.5f, 0),
-                            Colour = new RGB(1, 0.5f, 0)
+                            EmissionColour = new LinearRGB(0, 0, 0),
+                            Colour = new SRGB(1, 0.5f, 0)
                         },
                         new Material
                         {
                             EmissionStrength = 0f,
-                            EmissionColour = new RGB(0, 0.5f, 1),
-                            Colour = new RGB(0, 0.5f, 1)
+                            EmissionColour = new LinearRGB(0, 0, 0),
+                            Colour = new SRGB(0, 0.5f, 1)
                         },
                     ],
                     new NoLighting()),
@@ -92,12 +92,12 @@ namespace Application
             };
 
             var map = new Map {
-                AmbientLightLevel = 0.1f,
+                AmbientLightLevel = 0.008f,
                 Dimensions = new Vector3(100000, 100000, 100000),
                 Objects = [
                     new PredefinedObject
                     {
-                        Geometry = Mesh.Sphere(new Material { EmissionStrength = 1f, EmissionColour = RGB.From255(153, 170, 240), Colour = RGB.From255(0, 0, 0) }),
+                        Geometry = Mesh.Sphere(new Material { EmissionStrength = 1f, EmissionColour = new LinearRGB { R = 153, G = 170, B = 240 }, Colour = SRGB.From255(0, 0, 0) }),
                         WorldMatrix = Matrix4x4.CreateScale(20) * Matrix4x4.CreateTranslation(new Vector3(-40, 0, 40)),
                         Name = "Blue sun",
                     }
@@ -107,14 +107,14 @@ namespace Application
                 StarfieldTemperatureScale = 600f,
                 StarfieldSeed = null,
                 StarCategories = [
-                    new StarCategory { Cutoff = 0.1f, Colour = RGB.From255(153, 170, 240) },
-                    new StarCategory { Cutoff = 0.2f, Colour = RGB.From255(156, 173, 224) },
-                    new StarCategory { Cutoff = 0.3f, Colour = RGB.From255(171, 179, 209) },
-                    new StarCategory { Cutoff = 0.5f, Colour = RGB.From255(242, 241, 247) },
-                    new StarCategory { Cutoff = 0.6f, Colour = RGB.From255(230, 100, 100) },
-                    new StarCategory { Cutoff = 0.7f, Colour = RGB.From255(220, 50, 50) },
-                    new StarCategory { Cutoff = 0.8f, Colour = RGB.From255(245, 237, 231) },
-                    new StarCategory { Cutoff = 1f, Colour = RGB.From255(237, 200, 159) },
+                    new StarCategory { Cutoff = 0.1f, Colour = SRGB.From255(153, 170, 240) },
+                    new StarCategory { Cutoff = 0.2f, Colour = SRGB.From255(156, 173, 224) },
+                    new StarCategory { Cutoff = 0.3f, Colour = SRGB.From255(171, 179, 209) },
+                    new StarCategory { Cutoff = 0.5f, Colour = SRGB.From255(242, 241, 247) },
+                    new StarCategory { Cutoff = 0.6f, Colour = SRGB.From255(230, 100, 100) },
+                    new StarCategory { Cutoff = 0.7f, Colour = SRGB.From255(220, 50, 50) },
+                    new StarCategory { Cutoff = 0.8f, Colour = SRGB.From255(245, 237, 231) },
+                    new StarCategory { Cutoff = 1f, Colour = SRGB.From255(237, 200, 159) },
                 ],
                 Id = Guid.NewGuid(),
                 Name = "Test",

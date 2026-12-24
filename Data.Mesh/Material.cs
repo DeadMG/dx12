@@ -4,8 +4,8 @@ namespace Data.Mesh
 {
     public struct Material
     {
-        public required RGB Colour { get; init; }
-        public required RGB EmissionColour { get; init; }
+        public required SRGB Colour { get; init; }
+        public required LinearRGB EmissionColour { get; init; }
         public required float EmissionStrength { get; init; }
     }
 }
