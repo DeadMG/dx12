@@ -1,0 +1,35 @@
+name: WARP probe (throwaway)
+on:
+  push:
+    branches: [claude/warp-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - name: Build
+        run: dotnet build WarpProbe/WarpProbe.csproj --configuration Release
+        env:
+          DOTNET_ROLL_FORWARD: Major
+      - name: Run
+        env:
+          DOTNET_ROLL_FORWARD: Major
+        run: |
+          $out = "WarpProbe\bin\Release\net11.0"
+          Invoke-WebRequest https://api.nuget.org/v3-flatcontainer/microsoft.direct3d.warp/1.0.23/microsoft.direct3d.warp.1.0.23.nupkg -OutFile warp.zip
+          Expand-Archive warp.zip warp
+          $dll = (Resolve-Path warp\build\native\bin\x64\d3d10warp.dll).Path
+          [System.Environment]::OSVersion.Version
+          echo "=== in-box WARP, in-box D3D12"; & "$out\WarpProbe.exe"; echo "exit $LASTEXITCODE"
+          echo "=== NuGet WARP, in-box D3D12"; & "$out\WarpProbe.exe" $dll; echo "exit $LASTEXITCODE"
+          Copy-Item -Recurse Application\AgilitySDK "$out\AgilitySDK"
+          .\AgilitySDK\Patcher\D3D12SDKVersionPatcher.exe "$out\WarpProbe.exe" 615 AgilitySDK "$out\WarpProbe.exe"
+          echo "=== in-box WARP, Agility 615"; & "$out\WarpProbe.exe"; echo "exit $LASTEXITCODE"
+          echo "=== NuGet WARP, Agility 615"; & "$out\WarpProbe.exe" $dll; echo "exit $LASTEXITCODE"
+          exit 0
