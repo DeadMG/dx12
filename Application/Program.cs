@@ -91,13 +91,14 @@ namespace Application
                 TurnRate = (float)Math.PI / 2,
             };
 
+            var brightness = 10;
             var map = new Map {
                 AmbientLightLevel = 0.008f,
                 Dimensions = new Vector3(100000, 100000, 100000),
                 Objects = [
                     new PredefinedObject
                     {
-                        Geometry = Mesh.Sphere(new Material { EmissionStrength = 1f, EmissionColour = new LinearRGB { R = 153, G = 170, B = 240 }, Colour = SRGB.From255(0, 0, 0) }),
+                        Geometry = Mesh.Sphere(new Material { EmissionStrength = 1f, EmissionColour = new LinearRGB { R =  brightness * 153 / 255f, G = brightness * 170 / 255f, B = brightness * 240 / 255f }, Colour = SRGB.From255(0, 0, 0) }),
                         WorldMatrix = Matrix4x4.CreateScale(20) * Matrix4x4.CreateTranslation(new Vector3(-40, 0, 40)),
                         Name = "Blue sun",
                     }
