@@ -9,5 +9,6 @@
         public required uint ColourIndex { get; init; }
         public required uint DepthIndex { get; init; }
         public required uint NormalRoughnessIndex { get; init; }
+        public required uint MotionVectorsIndex { get; init; }
     }
 }

@@ -12,6 +12,7 @@ namespace Renderer.Scene
         private readonly static GraphResourceKey raytraceColourKey = new GraphResourceKey { Description = "Raytrace colour", Id = Guid.NewGuid() };
         private readonly static GraphResourceKey depthKey = new GraphResourceKey { Description = "Depth", Id = Guid.NewGuid() };
         private readonly static GraphResourceKey normalRoughnessKey = new GraphResourceKey { Description = "R16G16B16 Normal A16 Roughness", Id = Guid.NewGuid() };
+        private readonly static GraphResourceKey motionVectorsKey = new GraphResourceKey { Description = "Motion vectors", Id = Guid.NewGuid() };
 
         public FrameGraphDefinition GetFrameGraph(FramePasses passes)
         {
@@ -50,6 +51,7 @@ namespace Renderer.Scene
                 OutputColour = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R16G16B16A16_F }, Key = raytraceColourKey },
                 OutputDepth = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R32_F }, Key = depthKey },
                 OutputNormalRoughness = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R16G16B16A16_F }, Key = normalRoughnessKey },
+                OutputMotionVectors = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R16G16_F }, Key = motionVectorsKey },
                 Id = "Raytrace objects",
             };
 

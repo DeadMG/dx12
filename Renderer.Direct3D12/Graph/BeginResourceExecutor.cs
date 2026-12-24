@@ -63,6 +63,7 @@ namespace Renderer.Direct3D12.Graph
                 case TextureFormat.BackBufferFormat: return backBufferFormat;
                 case TextureFormat.R8G8B8A8_UNorm: return Vortice.DXGI.Format.R8G8B8A8_UNorm;
                 case TextureFormat.R32_F: return Vortice.DXGI.Format.R32_Float;
+                case TextureFormat.R16G16_F: return Vortice.DXGI.Format.R16G16_Float;
                 case TextureFormat.R16G16B16A16_F: return Vortice.DXGI.Format.R16G16B16A16_Float;
             }
 

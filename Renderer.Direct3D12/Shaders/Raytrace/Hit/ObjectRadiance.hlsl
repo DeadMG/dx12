@@ -4,6 +4,7 @@
 #include "../Light.hlsl"
 #include "../Sampling.hlsl"
 #include "../Power.hlsl"
+#include "../Motion.hlsl"
 
 struct ObjectRadianceParameters
 {
@@ -20,6 +21,10 @@ struct ObjectRadianceParameters
     uint OutputTextureIndex;
     uint DepthTextureIndex;
     uint NormalRoughnessTextureIndex;
+    uint MotionVectorsTextureIndex;
+    
+    float4x4 ObjectToClip;
+    float4x4 PreviousObjectToClip;
 };
 
 ConstantBuffer<ObjectRadianceParameters> Settings : register(b0);
@@ -128,6 +133,11 @@ void ObjectRadiance(inout RadiancePayload payload, TriangleAttributes attrib)
         
         RWTexture2D<float4> NormalRoughnessTexture = ResourceDescriptorHeap[Settings.NormalRoughnessTextureIndex];
         NormalRoughnessTexture[index] = float4(normal, 1);
+        
+        // The same point on the object, placed by this frame's transforms and by last frame's.
+        float4 objectPosition = float4(ObjectRayOrigin() + (RayTCurrent() * ObjectRayDirection()), 1);
+        RWTexture2D<float2> MotionVectorsTexture = ResourceDescriptorHeap[Settings.MotionVectorsTextureIndex];
+        MotionVectorsTexture[index] = motionVector(mul(Settings.ObjectToClip, objectPosition), mul(Settings.PreviousObjectToClip, objectPosition));
         
         RWTexture2D<float4> outputTexture = ResourceDescriptorHeap[Settings.OutputTextureIndex];
         float3 incomingLight = monteCarlo(ResourceDescriptorHeap[Settings.TLASIndex], ResourceDescriptorHeap[Settings.LightsIndex], depth, normal, startPosition, t.Colour, seed);

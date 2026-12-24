@@ -14,6 +14,7 @@
     {
         R8G8B8A8_UNorm,
         R32_F,
+        R16G16_F,
         R16G16B16A16_F,
 
         BackBufferFormat, // NOT a specific format, whatever the backend decides is best.
