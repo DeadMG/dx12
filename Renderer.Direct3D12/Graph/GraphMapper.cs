@@ -15,6 +15,7 @@ namespace Renderer.Direct3D12.Graph
                 case ResourceAccessType.Present: return Vortice.Direct3D12.BarrierLayout.Present;
                 case ResourceAccessType.RenderTarget: return Vortice.Direct3D12.BarrierLayout.RenderTarget;
                 case ResourceAccessType.UnorderedAccessView: return Vortice.Direct3D12.BarrierLayout.UnorderedAccess;
+                case ResourceAccessType.Common: return Vortice.Direct3D12.BarrierLayout.Common;
                 case ResourceAccessType.None: return Vortice.Direct3D12.BarrierLayout.Undefined;
                 default: throw new InvalidOperationException();
             }
@@ -29,6 +30,7 @@ namespace Renderer.Direct3D12.Graph
                 case ResourceAccessType.Present: return Vortice.Direct3D12.BarrierAccess.NoAccess;
                 case ResourceAccessType.RenderTarget: return Vortice.Direct3D12.BarrierAccess.RenderTarget;
                 case ResourceAccessType.UnorderedAccessView: return Vortice.Direct3D12.BarrierAccess.UnorderedAccess;
+                case ResourceAccessType.Common: return Vortice.Direct3D12.BarrierAccess.Common;
                 case ResourceAccessType.None: return Vortice.Direct3D12.BarrierAccess.NoAccess;
                 default: throw new InvalidOperationException();
             }
@@ -52,6 +54,7 @@ namespace Renderer.Direct3D12.Graph
             {
                 case ResourceAccessType.RenderTarget: return Vortice.Direct3D12.ResourceFlags.AllowRenderTarget;
                 case ResourceAccessType.UnorderedAccessView: return Vortice.Direct3D12.ResourceFlags.AllowUnorderedAccess;
+                case ResourceAccessType.Common: return Vortice.Direct3D12.ResourceFlags.AllowUnorderedAccess; // DLSS writes its output as a UAV
                 case ResourceAccessType.CopySource:
                 case ResourceAccessType.CopyDestination:
                 case ResourceAccessType.Present:
@@ -70,6 +73,7 @@ namespace Renderer.Direct3D12.Graph
                 case GraphSyncType.RenderTarget: return Vortice.Direct3D12.BarrierSync.Draw;
                 case GraphSyncType.None: return Vortice.Direct3D12.BarrierSync.None;
                 case GraphSyncType.Compute: return Vortice.Direct3D12.BarrierSync.ComputeShading;
+                case GraphSyncType.All: return Vortice.Direct3D12.BarrierSync.All;
                 default: throw new InvalidOperationException();
             }
         }

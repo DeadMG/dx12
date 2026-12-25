@@ -79,12 +79,13 @@ namespace Renderer.Direct3D12
             };
 
             var previous = PreviousFrame(operation);
+            var jitter = Jitter();
 
             var shaderTable = new ShaderBindingTable(stateObjectProperties);
 
             var tlasReservation = heap.ReserveRaytracingStructure();
                 
-            AddRayGen(shaderTable, operation.Camera, tlasReservation.Offset);
+            AddRayGen(shaderTable, operation.Camera, jitter, tlasReservation.Offset);
             AddMissShader(operation.Volume, operation.Camera, previous.Camera, shaderTable, outputs, context.Resources);
             var instanceDescriptions = objectStep.PrepareRaytracing(operation.Camera, operation.Volume, previous.Camera, previous.Volume, tlasReservation.Offset, context.Resources, shaderTable, outputs).ToArray();
             
@@ -99,6 +100,14 @@ namespace Renderer.Direct3D12
             dispatchDesc.Width = context.ScreenSize.Width;
             dispatchDesc.Height = context.ScreenSize.Height;
             commandList.DispatchRays(dispatchDesc);
+
+            context.RaytraceView = new RaytraceView
+            {
+                Camera = operation.Camera,
+                PreviousCamera = previous.Camera,
+                HasPreviousFrame = previous != operation,
+                Jitter = jitter,
+            };
 
             frameCount++;
             lastOperation = operation;
@@ -115,7 +124,7 @@ namespace Renderer.Direct3D12
             return lastOperation;
         }
 
-        private void AddRayGen(ShaderBindingTable shaderTable, Camera camera, uint tlas)
+        private void AddRayGen(ShaderBindingTable shaderTable, Camera camera, Vector2 jitter, uint tlas)
         {
             var frustum = Frustum.FromScreen(new ScreenRectangle { Start = new ScreenPosition(0, 0), End = new ScreenPosition((int)camera.ScreenSize.Width, (int)camera.ScreenSize.Height) }, camera.ScreenSize, camera.InverseViewProjection);
 
@@ -127,7 +136,7 @@ namespace Renderer.Direct3D12
                 Origin = camera.Position,
                 SceneBVHIndex = tlas,
                 MaxDepth = camera.FarPlane,
-                Jitter = Jitter(),
+                Jitter = jitter,
             }.GetBytes());
         }
 
@@ -173,8 +182,8 @@ namespace Renderer.Direct3D12
 
         private Vector2 Jitter()
         {
-            // per frame:
-            int i = (frameCount % 8) + 1;   // start at 1, since index 0 gives (0,0)
+            // per frame. NVIDIA recommends at least 32 positions for Ray Reconstruction.
+            int i = (frameCount % 32) + 1;   // start at 1, since index 0 gives (0,0)
             return new Vector2(Halton(i, 2) - 0.5f, Halton(i, 3) - 0.5f);
         }
 

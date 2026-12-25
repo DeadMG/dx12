@@ -50,6 +50,7 @@
     <ProjectReference Include="..\Platform.Contracts\Platform.Contracts.csproj" />
     <ProjectReference Include="..\Renderer.Scene\Renderer.Scene.csproj" />
     <ProjectReference Include="..\Simulation.Scenario\Simulation.Scenario.csproj" />
+    <ProjectReference Include="..\Streamline\Streamline.csproj" />
     <ProjectReference Include="..\Util\Util.csproj" />
   </ItemGroup>
 

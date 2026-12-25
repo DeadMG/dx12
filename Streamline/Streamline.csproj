@@ -4,4 +4,38 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
+  <!--
+    NVIDIA's binaries are too big for the repository, so the first build downloads the SDK (about 280 MB) and keeps
+    only the files that Ray Reconstruction needs. The version has to match Consts.kSDKVersion.
+  -->
+  <PropertyGroup>
+    <StreamlineVersion>2.14.16</StreamlineVersion>
+    <StreamlineSha256>32041e51db0cab709a271b72a352281b690c2abbd669a827809401a5dd23956b</StreamlineSha256>
+    <StreamlineSdkDir>$(MSBuildProjectDirectory)\obj\streamline-sdk-$(StreamlineVersion)\</StreamlineSdkDir>
+    <StreamlineZip>streamline-sdk-v$(StreamlineVersion).zip</StreamlineZip>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <StreamlineBinary Include="sl.interposer.dll;sl.common.dll;sl.dlss_d.dll;nvngx_dlssd.dll" />
+    <Content Include="@(StreamlineBinary->'$(StreamlineSdkDir)bin\x64\%(Identity)')">
+      <Link>%(Filename)%(Extension)</Link>
+      <Visible>false</Visible>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <Target Name="DownloadStreamline"
+          BeforeTargets="AssignTargetPaths"
+          Condition="'$(DesignTimeBuild)' != 'true' And !Exists('$(StreamlineSdkDir)bin\x64\nvngx_dlssd.dll')">
+    <Message Text="Downloading the Streamline SDK $(StreamlineVersion)" Importance="high" />
+    <DownloadFile SourceUrl="https://github.com/NVIDIA-RTX/Streamline/releases/download/v$(StreamlineVersion)/$(StreamlineZip)"
+                  DestinationFolder="$(StreamlineSdkDir)"
+                  Retries="3" />
+    <VerifyFileHash File="$(StreamlineSdkDir)$(StreamlineZip)" Hash="$(StreamlineSha256)" />
+    <Unzip SourceFiles="$(StreamlineSdkDir)$(StreamlineZip)"
+           DestinationFolder="$(StreamlineSdkDir)"
+           Include="@(StreamlineBinary->'bin/x64/%(Identity)')" />
+    <Delete Files="$(StreamlineSdkDir)$(StreamlineZip)" />
+  </Target>
+
 </Project>
