@@ -10,6 +10,9 @@ namespace Renderer.Direct3D12.Graph
         public required FrameResources Resources { get; init; }
         public required ScreenSize ScreenSize { get; init; }
 
+        /// <summary>Set by the raytrace operation.</summary>
+        public RaytraceView? RaytraceView { get; set; }
+
         public Dictionary<IGraphResource, ID3D12Resource> GraphResourceMapping { get; } = new Dictionary<IGraphResource, ID3D12Resource>();
     }
 }

@@ -20,8 +20,9 @@ namespace Renderer.Direct3D12
         private readonly RaytracingVolumeRenderer volumeRenderer;
         private readonly Shaders.Rasteriser.Tonemap.RasterPixel tonemapShader;
         private readonly Vortice.Direct3D12.ID3D12PipelineState tonemapPipelineState;
+        private readonly RayReconstruction? rayReconstruction;
 
-        public GraphExecutor(Vortice.DXGI.Format backBufferFormat, Vortice.Direct3D12.ID3D12CommandQueue directQueue, Vortice.DXGI.IDXGISwapChain swapChain, UIRenderer renderer, RaytracingVolumeRenderer volumeRenderer, Shaders.Rasteriser.Tonemap.RasterPixel tonemapShader, Vortice.Direct3D12.ID3D12PipelineState tonemapPipelineState)
+        public GraphExecutor(Vortice.DXGI.Format backBufferFormat, Vortice.Direct3D12.ID3D12CommandQueue directQueue, Vortice.DXGI.IDXGISwapChain swapChain, UIRenderer renderer, RaytracingVolumeRenderer volumeRenderer, Shaders.Rasteriser.Tonemap.RasterPixel tonemapShader, Vortice.Direct3D12.ID3D12PipelineState tonemapPipelineState, RayReconstruction? rayReconstruction)
         {
             this.backBufferFormat = backBufferFormat;
             this.directQueue = directQueue;
@@ -30,6 +31,7 @@ namespace Renderer.Direct3D12
             this.volumeRenderer = volumeRenderer;
             this.tonemapShader = tonemapShader;
             this.tonemapPipelineState = tonemapPipelineState;
+            this.rayReconstruction = rayReconstruction;
         }
 
         public void Execute(Vortice.Direct3D12.ID3D12Resource backBuffer, ScreenSize screenSize, FrameResources resources, FrameGraphAnalysis graphAnalysis)
@@ -53,7 +55,7 @@ namespace Renderer.Direct3D12
 
         private IGraphInstructionExecutor MapInstruction(FrameGraphAnalysis graphAnalysis, IGraphInstruction instruction)
         {
-            if (instruction is ExecuteOperationInstruction op) return GetOperation(op.Operation);
+            if (instruction is ExecuteOperationInstruction op) return new PixEventExecutor(op.Operation.Id, GetOperation(op.Operation));
             if (instruction is BarrierInstruction barrier) return new BarrierExecutor(barrier);
             if (instruction is BeginResourceLifetimeInstruction begin) return new BeginResourceExecutor(backBufferFormat, begin, graphAnalysis.GetResource(begin.Resource).AccessTypes);
             if (instruction is PresentInstruction) return new PresentExecutor(directQueue, swapChain);
@@ -68,6 +70,7 @@ namespace Renderer.Direct3D12
             if (operation is CopyOperation copy) return new CopyExecutor(copy);
             if (operation is RasterOperation raster) return new RasterUIExecutor(raster, renderer);
             if (operation is RaytraceOperation raytrace) return new RaytraceVolumeExecutor(volumeRenderer, raytrace);
+            if (operation is DenoiseOperation denoise) return new DenoiseExecutor(denoise, rayReconstruction);
             if (operation is TonemapOperation tonemap) return new TonemapExecutor(tonemap, tonemapShader, tonemapPipelineState);
 
             throw new NotImplementedException();

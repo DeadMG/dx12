@@ -15,6 +15,7 @@ namespace Renderer.Scene
         private readonly static GraphResourceKey motionVectorsKey = new GraphResourceKey { Description = "Motion vectors", Id = Guid.NewGuid() };
         private readonly static GraphResourceKey specularAlbedoKey = new GraphResourceKey { Description = "Specular albedo", Id = Guid.NewGuid() };
         private readonly static GraphResourceKey specularHitDistanceKey = new GraphResourceKey { Description = "Specular hit distance", Id = Guid.NewGuid() };
+        private readonly static GraphResourceKey denoisedColourKey = new GraphResourceKey { Description = "Denoised colour", Id = Guid.NewGuid() };
 
         public FrameGraphDefinition GetFrameGraph(FramePasses passes)
         {
@@ -59,13 +60,25 @@ namespace Renderer.Scene
                 Id = "Raytrace objects",
             };
 
+            var denoise = new DenoiseOperation
+            {
+                Colour = raytrace.OutputColour,
+                Depth = raytrace.OutputDepth,
+                NormalRoughness = raytrace.OutputNormalRoughness,
+                Albedo = raytrace.OutputAlbedo,
+                MotionVectors = raytrace.OutputMotionVectors,
+                SpecularAlbedo = raytrace.OutputSpecularAlbedo,
+                SpecularHitDistance = raytrace.OutputSpecularHitDistance,
+                Output = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R16G16B16A16_F }, Key = denoisedColourKey },
+            };
+
             var tonemap = new TonemapOperation
             {
-                Source = raytrace.OutputColour,
+                Source = denoise.Output,
                 Destination = target
             };
 
-            return [raytrace, tonemap];
+            return [raytrace, denoise, tonemap];
         }
 
         private IGraphOperation DrawUIPass(IGraphResource target, DrawUIPass pass)

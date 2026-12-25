@@ -14,6 +14,7 @@
         RenderTarget,
         UnorderedAccessView,
         Present,
+        Common, // For libraries that do their own barriers, which have to start and end in the common layout.
         None,
     }
 
