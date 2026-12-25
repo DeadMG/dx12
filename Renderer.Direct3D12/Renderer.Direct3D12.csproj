@@ -64,6 +64,7 @@
     <ProjectReference Include="..\Util\Util.csproj" />
   </ItemGroup>
 
+  <ItemGroup><InternalsVisibleTo Include="PixProbe" /></ItemGroup>
   <Import Project="Renderer.Direct3D12.Generation.proj" />
 
   <ItemGroup>

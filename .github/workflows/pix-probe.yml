@@ -1,0 +1,31 @@
+name: PIX probe (throwaway)
+on:
+  push:
+    branches: [claude/project-thread-u30jef]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet build PixProbe/PixProbe.csproj --configuration Release
+        env:
+          DOTNET_ROLL_FORWARD: Major
+      - name: Run
+        env:
+          DOTNET_ROLL_FORWARD: Major
+        run: |
+          $out = "PixProbe\bin\Release\net11.0"
+          Invoke-WebRequest https://api.nuget.org/v3-flatcontainer/microsoft.direct3d.warp/1.0.23/microsoft.direct3d.warp.1.0.23.nupkg -OutFile warp.zip
+          Expand-Archive warp.zip warp
+          $dll = (Resolve-Path warp\build\native\bin\x64\d3d10warp.dll).Path
+          Copy-Item -Recurse Application\AgilitySDK "$out\AgilitySDK"
+          .\AgilitySDK\Patcher\D3D12SDKVersionPatcher.exe "$out\PixProbe.exe" 615 AgilitySDK "$out\PixProbe.exe"
+          dir "$out\*Pix*"
+          & "$out\PixProbe.exe" $dll > log.txt 2>&1; $code = $LASTEXITCODE
+          Get-Content log.txt; echo "exit $code"; exit $code
