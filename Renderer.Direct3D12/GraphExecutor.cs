@@ -81,15 +81,25 @@ namespace Renderer.Direct3D12
             }
 
             var instructions = graphAnalysis.Instructions
-                .Select(x => MapInstruction(graphAnalysis, x))
-                .Where(x => x is not Nothing);
+                .Select(x => (Instruction: x, Executor: MapInstruction(graphAnalysis, x)))
+                .Where(x => x.Executor is not Nothing);
 
-            foreach (var instruction in instructions)
+            foreach (var (instruction, executor) in instructions)
             {
-                stats.Measure($"Execute {instruction.GetType().Name}", () => instruction.Execute(context));
+                using (stats.Measure($"Execute {executor.GetType().Name}"))
+                using (PixEventFor(instruction, resources))
+                {
+                    executor.Execute(context);
+                }
             }
 
             previousFrameContext = context;
+        }
+
+        // Only the operations are worth naming. Presenting also closes the command list, so it can't be inside an event.
+        private static IDisposable? PixEventFor(IGraphInstruction instruction, FrameResources resources)
+        {
+            return instruction is ExecuteOperationInstruction op ? new PixEvent(resources.CommandList, op.Operation.Id) : null;
         }
 
         private IGraphInstructionExecutor MapInstruction(FrameGraphAnalysis graphAnalysis, IGraphInstruction instruction)

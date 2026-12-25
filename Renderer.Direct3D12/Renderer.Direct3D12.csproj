@@ -43,6 +43,16 @@
     <PackageReference Include="Vortice.Direct3D11" Version="3.6.0-beta" />
     <PackageReference Include="Vortice.Direct3D12" Version="3.6.0-beta" />
     <PackageReference Include="Vortice.Dxc" Version="3.6.0-beta" />
+    <PackageReference Include="WinPixEventRuntime" Version="1.0.240308001" ExcludeAssets="all" GeneratePathProperty="true" />
+  </ItemGroup>
+
+  <!-- The package only copies its DLL for C++ projects and x64-only ones. -->
+  <ItemGroup>
+    <Content Include="$(PkgWinPixEventRuntime)\bin\x64\WinPixEventRuntime.dll">
+      <Link>WinPixEventRuntime.dll</Link>
+      <Visible>false</Visible>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 
   <ItemGroup>
