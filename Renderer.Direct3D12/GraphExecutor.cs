@@ -55,7 +55,7 @@ namespace Renderer.Direct3D12
 
         private IGraphInstructionExecutor MapInstruction(FrameGraphAnalysis graphAnalysis, IGraphInstruction instruction)
         {
-            if (instruction is ExecuteOperationInstruction op) return GetOperation(op.Operation);
+            if (instruction is ExecuteOperationInstruction op) return new PixEventExecutor(op.Operation.Id, GetOperation(op.Operation));
             if (instruction is BarrierInstruction barrier) return new BarrierExecutor(barrier);
             if (instruction is BeginResourceLifetimeInstruction begin) return new BeginResourceExecutor(backBufferFormat, begin, graphAnalysis.GetResource(begin.Resource).AccessTypes);
             if (instruction is PresentInstruction) return new PresentExecutor(directQueue, swapChain);
