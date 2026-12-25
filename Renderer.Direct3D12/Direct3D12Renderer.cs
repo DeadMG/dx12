@@ -29,6 +29,7 @@ namespace Renderer.Direct3D12
         private readonly RaytracingVolumeRenderer raytraceVolumeRenderer;
         private readonly UIRenderer uIRenderer;
         private readonly GraphExecutor graphExecutor;
+        private readonly RayReconstruction? rayReconstruction;
         private readonly Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList;
         private readonly ReadonlyPool readonlyPool;
         private readonly MapResourceCache mapResourceCache;
@@ -123,6 +124,15 @@ namespace Renderer.Direct3D12
                     swapChain = disposeTracker.Track(temp.QueryInterface<Vortice.DXGI.IDXGISwapChain3>());
                 }
 
+                // Tracked after the device and swap chain, so that it is disposed before them.
+                rayReconstruction = RayReconstruction.TryCreate(device);
+
+                if (rayReconstruction != null)
+                {
+                    swapChain = disposeTracker.Track(rayReconstruction.UpgradeSwapChain(swapChain));
+                    disposeTracker.Track(rayReconstruction);
+                }
+
                 factory.MakeWindowAssociation(hWnd, Vortice.DXGI.WindowAssociationFlags.IgnoreAltEnter);
             }
 
@@ -193,7 +203,8 @@ namespace Renderer.Direct3D12
                 uIRenderer,
                 raytraceVolumeRenderer,
                 tonemapPixelShader,
-                tonemapPipelineState));
+                tonemapPipelineState,
+                rayReconstruction));
         }
 
         public void Resize(FrameStats stats, ScreenSize size)
