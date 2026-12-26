@@ -50,13 +50,13 @@ namespace Renderer.Scene
             {
                 Volume = pass.Volume,
                 Camera = pass.Camera,
-                OutputAlbedo = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R16G16B16A16_F }, Key = albedoKey },
-                OutputColour = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R16G16B16A16_F }, Key = raytraceColourKey },
-                OutputDepth = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R32_F }, Key = depthKey },
-                OutputNormalRoughness = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R16G16B16A16_F }, Key = normalRoughnessKey },
-                OutputMotionVectors = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R16G16_F }, Key = motionVectorsKey },
-                OutputSpecularAlbedo = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R16G16B16A16_F }, Key = specularAlbedoKey },
-                OutputSpecularHitDistance = new GraphResource { Type = new TextureResourceType { Dimensions = new BackBufferDimension(), Format = TextureFormat.R32_F }, Key = specularHitDistanceKey },
+                OutputAlbedo = new GraphResource { Type = new TextureResourceType { Dimensions = new RenderDimension(), Format = TextureFormat.R16G16B16A16_F }, Key = albedoKey },
+                OutputColour = new GraphResource { Type = new TextureResourceType { Dimensions = new RenderDimension(), Format = TextureFormat.R16G16B16A16_F }, Key = raytraceColourKey },
+                OutputDepth = new GraphResource { Type = new TextureResourceType { Dimensions = new RenderDimension(), Format = TextureFormat.R32_F }, Key = depthKey },
+                OutputNormalRoughness = new GraphResource { Type = new TextureResourceType { Dimensions = new RenderDimension(), Format = TextureFormat.R16G16B16A16_F }, Key = normalRoughnessKey },
+                OutputMotionVectors = new GraphResource { Type = new TextureResourceType { Dimensions = new RenderDimension(), Format = TextureFormat.R16G16_F }, Key = motionVectorsKey },
+                OutputSpecularAlbedo = new GraphResource { Type = new TextureResourceType { Dimensions = new RenderDimension(), Format = TextureFormat.R16G16B16A16_F }, Key = specularAlbedoKey },
+                OutputSpecularHitDistance = new GraphResource { Type = new TextureResourceType { Dimensions = new RenderDimension(), Format = TextureFormat.R32_F }, Key = specularHitDistanceKey },
                 Id = "Raytrace objects",
             };
 

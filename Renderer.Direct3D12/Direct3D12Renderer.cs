@@ -125,7 +125,7 @@ namespace Renderer.Direct3D12
                 }
 
                 // Tracked after the device and swap chain, so that it is disposed before them.
-                rayReconstruction = RayReconstruction.TryCreate(device);
+                rayReconstruction = RayReconstruction.TryCreate(device, options.Upscaling);
 
                 if (rayReconstruction != null)
                 {

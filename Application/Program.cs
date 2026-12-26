@@ -143,6 +143,7 @@ namespace Application
                 D3DDebugLayer = true,
                 DXGIBreak = true,
                 PIX = true,
+                Upscaling = UpscalingMode.Quality,
             };
 
             var nSightOptions = new Options

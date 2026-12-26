@@ -18,7 +18,8 @@ namespace Renderer.Direct3D12.Graph
         {
             if (rayReconstruction == null || !RayReconstruction.SupportsSize(context.ScreenSize))
             {
-                // Show the noisy image instead. The common layout allows copies.
+                // Show the noisy image instead. It is only rendered at a lower resolution when DLSS can upscale it, so
+                // the sizes match. The common layout allows copies.
                 context.Resources.CommandList.CopyResource(
                     context.GraphResourceMapping[denoise.Output],
                     context.GraphResourceMapping[denoise.Colour]);

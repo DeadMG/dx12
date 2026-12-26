@@ -97,8 +97,8 @@ namespace Renderer.Direct3D12
             
             var dispatchDesc = shaderTable.Create(context.Resources);
             dispatchDesc.Depth = 1;
-            dispatchDesc.Width = context.ScreenSize.Width;
-            dispatchDesc.Height = context.ScreenSize.Height;
+            dispatchDesc.Width = context.RenderSize.Width;
+            dispatchDesc.Height = context.RenderSize.Height;
             commandList.DispatchRays(dispatchDesc);
 
             context.RaytraceView = new RaytraceView

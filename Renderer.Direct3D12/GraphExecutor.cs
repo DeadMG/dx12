@@ -40,7 +40,8 @@ namespace Renderer.Direct3D12
             var context = new GraphExecutionContext
             {
                 Resources = resources,
-                ScreenSize = screenSize
+                ScreenSize = screenSize,
+                RenderSize = rayReconstruction?.GetRenderSize(screenSize) ?? screenSize,
             };
 
             using (stats.Measure("Set up context"))
@@ -64,13 +65,10 @@ namespace Renderer.Direct3D12
 
                         if (resource.Type is TextureResourceType textureType)
                         {
-                            if (textureType.Dimensions is BackBufferDimension)
+                            if (previousFrameContext.GetSize(textureType.Dimensions) == context.GetSize(textureType.Dimensions))
                             {
-                                if (previousFrameContext.ScreenSize == screenSize)
-                                {
-                                    context.GraphResourceMapping[thisFrameResource.Resource] = pair.Value;
-                                    continue;
-                                }
+                                context.GraphResourceMapping[thisFrameResource.Resource] = pair.Value;
+                                continue;
                             }
                         }
 

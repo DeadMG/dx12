@@ -1,4 +1,5 @@
 ﻿using Data.Space;
+using Platform.Contracts;
 using Renderer.Direct3D12.Graph;
 using Renderer.FrameGraph.Definitions;
 using Renderer.FrameGraph.Definitions.Operations;
@@ -13,7 +14,7 @@ using Boolean = Streamline.Native.Boolean;
 namespace Renderer.Direct3D12
 {
     /// <summary>
-    /// Denoises with DLSS Ray Reconstruction, through Streamline. Runs at native resolution (DLAA).
+    /// Denoises with DLSS Ray Reconstruction, through Streamline, and upscales to the size of the window.
     /// </summary>
     /// <remarks>
     /// This uses Streamline's "manual hooking" mode: the renderer creates everything with the normal D3D12 and
@@ -21,18 +22,23 @@ namespace Renderer.Direct3D12
     /// </remarks>
     internal sealed unsafe class RayReconstruction : IDisposable
     {
-        // DLSS can't be created for anything smaller, and a minimised window is 1x1.
-        private const int minimumSize = 32;
+        // DLSS can't be created for less than 32x32, and Performance mode halves the size that it is given.
+        // A minimised window is 1x1.
+        private const int minimumSize = 64;
 
         private readonly StreamlineSession session;
+        private readonly DLSSMode mode;
 
-        private RayReconstruction(StreamlineSession session)
+        private (ScreenSize Output, ScreenSize Render)? lastRenderSize;
+
+        private RayReconstruction(StreamlineSession session, DLSSMode mode)
         {
             this.session = session;
+            this.mode = mode;
         }
 
         /// <summary>Returns null if the device doesn't support Ray Reconstruction. The debug output says why.</summary>
-        public static RayReconstruction? TryCreate(Vortice.Direct3D12.ID3D12Device device)
+        public static RayReconstruction? TryCreate(Vortice.Direct3D12.ID3D12Device device, UpscalingMode upscaling)
         {
             StreamlineSession session;
 
@@ -67,7 +73,7 @@ namespace Renderer.Direct3D12
                 }
 
                 session.SetD3DDevice(device.NativePointer);
-                return new RayReconstruction(session);
+                return new RayReconstruction(session, MapMode(upscaling));
             }
             catch
             {
@@ -77,6 +83,32 @@ namespace Renderer.Direct3D12
         }
 
         public static bool SupportsSize(ScreenSize size) => size.Width >= minimumSize && size.Height >= minimumSize;
+
+        /// <summary>The size to raytrace at, for DLSS to upscale to the given one.</summary>
+        public ScreenSize GetRenderSize(ScreenSize output)
+        {
+            if (mode == DLSSMode.eDLAA || !SupportsSize(output)) return output;
+            if (lastRenderSize?.Output == output) return lastRenderSize.Value.Render;
+
+            var options = new DLSSDOptions { mode = mode, outputWidth = output.Width, outputHeight = output.Height };
+            var settings = new DLSSDOptimalSettings();
+            DLSSD.slDLSSDGetOptimalSettings(&options, &settings).ThrowIfFailed(nameof(DLSSD.slDLSSDGetOptimalSettings));
+
+            var render = new ScreenSize((ushort)settings.optimalRenderWidth, (ushort)settings.optimalRenderHeight);
+            Trace.WriteLine($"DLSS Ray Reconstruction upscales from {render.Width}x{render.Height} to {output.Width}x{output.Height}");
+
+            lastRenderSize = (output, render);
+            return render;
+        }
+
+        private static DLSSMode MapMode(UpscalingMode mode) => mode switch
+        {
+            UpscalingMode.Native => DLSSMode.eDLAA,
+            UpscalingMode.Quality => DLSSMode.eMaxQuality,
+            UpscalingMode.Balanced => DLSSMode.eBalanced,
+            UpscalingMode.Performance => DLSSMode.eMaxPerformance,
+            _ => throw new InvalidOperationException($"Unrecognised upscaling mode {mode}"),
+        };
 
         /// <summary>
         /// Wraps the swap chain so that Streamline sees each present, which it needs to free its per-frame resources.
@@ -102,7 +134,7 @@ namespace Renderer.Direct3D12
             var options = Options(context.ScreenSize, view);
             DLSSD.slDLSSDSetOptions(&viewport, &options).ThrowIfFailed(nameof(DLSSD.slDLSSDSetOptions));
 
-            var constants = Constants(context.ScreenSize, view);
+            var constants = Constants(context, view);
             SL.slSetConstants(&constants, frame, &viewport).ThrowIfFailed(nameof(SL.slSetConstants));
 
             TagResources(context, operation, frame, &viewport, commandList);
@@ -114,18 +146,18 @@ namespace Renderer.Direct3D12
             if (result != Result.eWarnOutOfVRAM) result.ThrowIfFailed(nameof(SL.slEvaluateFeature));
         }
 
-        private static DLSSDOptions Options(ScreenSize size, RaytraceView view) => new DLSSDOptions
+        private DLSSDOptions Options(ScreenSize output, RaytraceView view) => new DLSSDOptions
         {
-            mode = DLSSMode.eDLAA,
-            outputWidth = (uint)size.Width,
-            outputHeight = (uint)size.Height,
+            mode = mode,
+            outputWidth = output.Width,
+            outputHeight = output.Height,
             colorBuffersHDR = Boolean.eTrue,
             normalRoughnessMode = DLSSDNormalRoughnessMode.ePacked,
             worldToCameraView = view.Camera.View,
             cameraViewToWorld = view.Camera.InverseView,
         };
 
-        private static Constants Constants(ScreenSize size, RaytraceView view)
+        private static Constants Constants(GraphExecutionContext context, RaytraceView view)
         {
             var camera = view.Camera;
             var previous = view.PreviousCamera;
@@ -145,8 +177,8 @@ namespace Renderer.Direct3D12
 
                 // DLSS wants how far the image moved, which is the opposite way to the rays.
                 jitterOffset = -view.Jitter,
-                // The motion vectors are in pixels.
-                mvecScale = new Vector2(1.0f / size.Width, 1.0f / size.Height),
+                // The motion vectors are in pixels of the raytraced image.
+                mvecScale = new Vector2(1.0f / context.RenderSize.Width, 1.0f / context.RenderSize.Height),
                 cameraPinholeOffset = Vector2.Zero,
 
                 cameraPos = camera.Position,
@@ -157,7 +189,7 @@ namespace Renderer.Direct3D12
                 cameraNear = camera.NearPlane,
                 cameraFar = camera.FarPlane,
                 cameraFOV = camera.Fov.ToRadians(),
-                cameraAspectRatio = (float)size.Width / size.Height,
+                cameraAspectRatio = (float)context.ScreenSize.Width / context.ScreenSize.Height,
 
                 depthInverted = Boolean.eFalse,
                 cameraMotionIncluded = Boolean.eTrue,
