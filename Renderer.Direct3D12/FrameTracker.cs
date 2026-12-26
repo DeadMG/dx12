@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 using Util;
 
 namespace Renderer.Direct3D12
@@ -18,35 +19,33 @@ namespace Renderer.Direct3D12
         private readonly Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList;
         private readonly ReadonlyPool readonlyPool;
 
-        public FrameTracker(Vortice.Direct3D12.ID3D12CommandQueue directQueue, Vortice.Direct3D12.ID3D12Fence fence, Vortice.Direct3D12.ID3D12Device10 device, Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList, ReadonlyPool readonlyPool)
+        public FrameTracker(int framesInFlight, Vortice.Direct3D12.ID3D12CommandQueue directQueue, Vortice.Direct3D12.ID3D12Fence fence, Vortice.Direct3D12.ID3D12Device10 device, Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList, ReadonlyPool readonlyPool)
         {
             this.fence = fence;
             this.directQueue = directQueue;
             this.device = device;
             this.commandList = commandList;
             this.readonlyPool = readonlyPool;
-        }
 
-        public FrameLease Get()
-        {
-            return new FrameLease { Resources = GetResources(), Tracker = this };
-        }
-
-        private FrameResources GetResources()
-        {
-            lock (queueLock)
+            for (int i = 0; i < framesInFlight; i++)
             {
-                if (frames.TryPeek(out var next))
-                {
-                    if (fence.CompletedValue >= next.FenceId)
-                    {
-                        frames.Dequeue();
-                        return next.Resources.Reset();
-                    }
-                }
-
-                return tracker.Track(new FrameResources(device, commandList, readonlyPool).Reset());
+                frames.Enqueue(new FrameResourcesEntry(0, tracker.Track(new FrameResources(device, commandList, readonlyPool))));
             }
+        }
+
+        public async Task<FrameLease> Get()
+        {
+            return new FrameLease { Resources = await GetResources(), Tracker = this };
+        }
+
+        private async Task<FrameResources> GetResources()
+        {
+            var entry = frames.Dequeue();
+            if (fence.CompletedValue >= entry.FenceId) return entry.Resources.Reset();
+
+            await new FenceWait(fence, entry.FenceId).AsTask();
+
+            return entry.Resources.Reset();
         }
 
         public void Return(FrameResources resources)
@@ -61,8 +60,6 @@ namespace Renderer.Direct3D12
         }
 
         public void Dispose() => tracker.Dispose();
-
-        public FenceWait Wait() => new FenceWait(fence, fenceValue);
 
         private record class FrameResourcesEntry(ulong FenceId, FrameResources Resources)
         {

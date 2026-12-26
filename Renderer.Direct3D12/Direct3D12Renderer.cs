@@ -34,6 +34,8 @@ namespace Renderer.Direct3D12
         private readonly MapResourceCache mapResourceCache;
         private readonly MeshResourceCache meshResourceCache;
 
+        private const int framesInFlight = 2;
+
         private bool debug;
         private BackBuffers backBuffers;
 
@@ -113,7 +115,7 @@ namespace Renderer.Direct3D12
                     Scaling = Vortice.DXGI.Scaling.Stretch,
                     SwapEffect = Vortice.DXGI.SwapEffect.FlipDiscard,
                     AlphaMode = Vortice.DXGI.AlphaMode.Unspecified,
-                    Flags = 0,
+                    Flags = Vortice.DXGI.SwapChainFlags.FrameLatencyWaitableObject,
                 };
 
                 using (var temp = factory.CreateSwapChainForHwnd(directCommandQueue, hWnd, description).Name("Main swap chain"))
@@ -134,7 +136,7 @@ namespace Renderer.Direct3D12
             meshResourceCache = disposeTracker.Track(new MeshResourceCache(device));
             mapResourceCache = new MapResourceCache();
 
-            frameTracker = disposeTracker.Track(new FrameTracker(directCommandQueue, fence, device, commandList, readonlyPool));
+            frameTracker = disposeTracker.Track(new FrameTracker(framesInFlight, directCommandQueue, fence, device, commandList, readonlyPool));
             backBuffers = new BackBuffers(swapChain);
       
             raytraceVolumeRenderer = disposeTracker.Track(new RaytracingVolumeRenderer(device, commandList, meshResourceCache, mapResourceCache));
@@ -219,7 +221,7 @@ namespace Renderer.Direct3D12
 
                     Resize(stats, size);
 
-                    using (var frameLease = frameTracker.Get())
+                    using (var frameLease = await frameTracker.Get())
                     {
                         var currentBuffer = backBuffers.backBuffers[swapChain.CurrentBackBufferIndex];
 

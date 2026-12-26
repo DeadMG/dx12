@@ -19,8 +19,6 @@ namespace Renderer.Direct3D12
         public async Task AsTask()
         {
             if (fence.CompletedValue >= waitValue) return;
-            Thread.SpinWait(5);
-            if (fence.CompletedValue >= waitValue) return;
 
             using (var ev = new ManualResetEvent(false))
             {
@@ -30,11 +28,6 @@ namespace Renderer.Direct3D12
                 }
                 await ev.WaitOneAsync();
             }
-        }
-
-        public FenceWait And(FenceWait other)
-        {
-            return new FenceWait(fence, Math.Max(waitValue, other.waitValue));
         }
     }
 }
