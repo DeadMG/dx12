@@ -1,0 +1,44 @@
+name: Overlap probe (throwaway)
+on:
+  push:
+    branches: [claude/project-thread-u30jef]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [e9c6e1594ed2347a5012637e5460d26dc558a65d, de7e91fcc4be33e678192ba724ff7d6d60ce7a56]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: probe
+      - uses: actions/checkout@v7
+        with:
+          path: src
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - run: Copy-Item -Recurse probe/PixProbe src/PixProbe; cd src; dotnet build PixProbe/PixProbe.csproj --configuration Release
+        env:
+          DOTNET_ROLL_FORWARD: Major
+      - name: Run
+        env:
+          DOTNET_ROLL_FORWARD: Major
+        run: |
+          cd src
+          $out = "PixProbe\bin\Release\net11.0"
+          Invoke-WebRequest https://api.nuget.org/v3-flatcontainer/microsoft.direct3d.warp/1.0.23/microsoft.direct3d.warp.1.0.23.nupkg -OutFile warp.zip
+          Expand-Archive warp.zip warp
+          $dll = (Resolve-Path warp\build\native\bin\x64\d3d10warp.dll).Path
+          Copy-Item -Recurse Application\AgilitySDK "$out\AgilitySDK"
+          .\AgilitySDK\Patcher\D3D12SDKVersionPatcher.exe "$out\PixProbe.exe" 615 AgilitySDK "$out\PixProbe.exe"
+          $p = Start-Process "$out\PixProbe.exe" -ArgumentList "$dll","probe-log.txt" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); echo "PROBE TIMED OUT" }
+          echo "exit $($p.ExitCode)"
+          Get-Content probe-log.txt | ForEach-Object { "LOG $_" }
+          exit 0
