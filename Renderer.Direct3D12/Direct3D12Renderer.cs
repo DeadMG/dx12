@@ -194,16 +194,19 @@ namespace Renderer.Direct3D12
                 tonemapPipelineState));
         }
 
-        public void Resize(ScreenSize size)
+        public void Resize(FrameStats stats, ScreenSize size)
         {
             var desc = swapChain.Description1;
 
             if (desc.Width == size.Width && desc.Height == size.Height) return; // Nothing needed
 
-            backBuffers.Dispose();
-            swapChain.ResizeBuffers(desc.BufferCount, size.Width, size.Height, desc.Format, desc.Flags);
+            using (stats.Measure("Resize back buffer"))
+            {
+                backBuffers.Dispose();
+                swapChain.ResizeBuffers(desc.BufferCount, size.Width, size.Height, desc.Format, desc.Flags);
 
-            backBuffers = new BackBuffers(swapChain);
+                backBuffers = new BackBuffers(swapChain);
+            }
         }
 
         public Task Render(ScreenSize size, FrameGraphDefinition graph)
@@ -212,18 +215,20 @@ namespace Renderer.Direct3D12
             {
                 try
                 {
-                    Resize(size);
+                    var stats = new FrameStats();
+
+                    Resize(stats, size);
 
                     using (var frameLease = frameTracker.Get())
                     {
                         var currentBuffer = backBuffers.backBuffers[swapChain.CurrentBackBufferIndex];
 
-                        var analysis = new FrameGraphAnalyzer().Analyze(graph);
+                        var analysis = stats.Measure("Analyze frame graph", () => new FrameGraphAnalyzer().Analyze(graph));
 
-                        graphExecutor.Execute(currentBuffer, size, frameLease.Resources, analysis);
+                        graphExecutor.Execute(stats, currentBuffer, size, frameLease.Resources, analysis);
                     }
 
-                    await frameTracker.Wait().AsTask();
+                    await stats.Measure("FrameTracker Wait", () => frameTracker.Wait().AsTask());
                 } 
                 catch(SharpGenException ex)
                 {

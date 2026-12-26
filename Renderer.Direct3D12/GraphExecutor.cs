@@ -33,7 +33,7 @@ namespace Renderer.Direct3D12
             this.tonemapPipelineState = tonemapPipelineState;
         }
 
-        public void Execute(Vortice.Direct3D12.ID3D12Resource backBuffer, ScreenSize screenSize, FrameResources resources, FrameGraphAnalysis graphAnalysis)
+        public void Execute(FrameStats stats, Vortice.Direct3D12.ID3D12Resource backBuffer, ScreenSize screenSize, FrameResources resources, FrameGraphAnalysis graphAnalysis)
         {
             var context = new GraphExecutionContext
             {
@@ -41,46 +41,50 @@ namespace Renderer.Direct3D12
                 ScreenSize = screenSize
             };
 
-            context.GraphResourceMapping[graphAnalysis.BackBuffer] = backBuffer;
-
-            if (previousFrameContext != null)
+            using (stats.Measure("Set up context"))
             {
-                foreach (var pair in previousFrameContext.GraphResourceMapping)
-                {
-                    // Use it or lose it.
-                    var resource = pair.Key;
-                    if (resource is BackBufferResource) continue;
+                context.GraphResourceMapping[graphAnalysis.BackBuffer] = backBuffer;
 
-                    var thisFrameResource = graphAnalysis.Resources.SingleOrDefault(x => x.Resource.Key == resource.Key);
-                    if (thisFrameResource == null)
+                if (previousFrameContext != null)
+                {
+                    foreach (var pair in previousFrameContext.GraphResourceMapping)
                     {
+                        // Use it or lose it.
+                        var resource = pair.Key;
+                        if (resource is BackBufferResource) continue;
+
+                        var thisFrameResource = graphAnalysis.Resources.SingleOrDefault(x => x.Resource.Key == resource.Key);
+                        if (thisFrameResource == null)
+                        {
+                            pair.Value.Dispose();
+                            continue;
+                        }
+
+                        if (resource.Type is TextureResourceType textureType)
+                        {
+                            if (textureType.Dimensions is BackBufferDimension)
+                            {
+                                if (previousFrameContext.ScreenSize == screenSize)
+                                {
+                                    context.GraphResourceMapping[thisFrameResource.Resource] = pair.Value;
+                                    continue;
+                                }
+                            }
+                        }
+
                         pair.Value.Dispose();
                         continue;
                     }
-
-                    if (resource.Type is TextureResourceType textureType)
-                    {
-                        if (textureType.Dimensions is BackBufferDimension)
-                        {
-                            if (previousFrameContext.ScreenSize == screenSize)
-                            {
-                                context.GraphResourceMapping[thisFrameResource.Resource] = pair.Value;
-                                continue;
-                            }
-                        }
-                    }
-
-                    pair.Value.Dispose();
-                    continue;
                 }
             }
 
             var instructions = graphAnalysis.Instructions
-                .Select(x => MapInstruction(graphAnalysis, x));
+                .Select(x => MapInstruction(graphAnalysis, x))
+                .Where(x => x is not Nothing);
 
             foreach (var instruction in instructions)
             {
-                instruction.Execute(context);
+                stats.Measure($"Execute {instruction.GetType().Name}", () => instruction.Execute(context));
             }
 
             previousFrameContext = context;
