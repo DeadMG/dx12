@@ -227,9 +227,7 @@ namespace Renderer.Direct3D12
 
                         graphExecutor.Execute(stats, currentBuffer, size, frameLease.Resources, analysis);
                     }
-
-                    await stats.Measure("FrameTracker Wait", () => frameTracker.Wait().AsTask());
-                } 
+                }
                 catch(SharpGenException ex)
                 {
                     if (ex.ResultCode.Code == -2005270523)
