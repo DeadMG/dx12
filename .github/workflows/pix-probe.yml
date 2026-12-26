@@ -12,6 +12,10 @@ jobs:
       fail-fast: false
       matrix:
         scale: [1, 2]
+        inspect: [resize, none]
+        ref: [f756dd30f13380ee46f00fd2570dd004b2bd3183]
+        include:
+          - { scale: 1, inspect: resize, ref: de7e91fcc4be33e678192ba724ff7d6d60ce7a56 }
     steps:
       - uses: actions/checkout@v7
         with:
@@ -19,7 +23,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           path: src
-          ref: f756dd30f13380ee46f00fd2570dd004b2bd3183
+          ref: ${{ matrix.ref }}
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
@@ -32,7 +36,6 @@ jobs:
           cat > ProbeCopy.cs <<'EOF'
           namespace Renderer.Direct3D12.Graph { static class ProbeCopy { public static void CopyTopLeft(this Vortice.Direct3D12.ID3D12GraphicsCommandList7 l, Vortice.Direct3D12.ID3D12Resource d, Vortice.Direct3D12.ID3D12Resource s) => l.CopyTextureRegion(new Vortice.Direct3D12.TextureCopyLocation(d, 0), 0, 0, 0, new Vortice.Direct3D12.TextureCopyLocation(s, 0)); } }
           EOF
-          git diff | cat
       - run: Copy-Item -Recurse probe/PixProbe src/PixProbe; cd src; dotnet build PixProbe/PixProbe.csproj --configuration Release
         env:
           DOTNET_ROLL_FORWARD: Major
@@ -47,8 +50,11 @@ jobs:
           $dll = (Resolve-Path warp\build\native\bin\x64\d3d10warp.dll).Path
           Copy-Item -Recurse Application\AgilitySDK "$out\AgilitySDK"
           .\AgilitySDK\Patcher\D3D12SDKVersionPatcher.exe "$out\PixProbe.exe" 615 AgilitySDK "$out\PixProbe.exe"
-          $p = Start-Process "$out\PixProbe.exe" -ArgumentList "$dll","probe-log.txt" -PassThru
+          $p = Start-Process "$out\PixProbe.exe" -ArgumentList "$dll","probe-log.txt","${{ matrix.inspect }}" -PassThru -RedirectStandardError err.txt -RedirectStandardOutput out.txt
           if (-not $p.WaitForExit(120000)) { $p.Kill(); echo "PROBE TIMED OUT" }
+          $h = $p.Handle
           echo "exit $($p.ExitCode)"
           Get-Content probe-log.txt | ForEach-Object { "LOG $_" }
+          Get-Content err.txt,out.txt | ForEach-Object { "LOG std $_" }
+          Get-WinEvent -FilterHashtable @{LogName='Application';Level=2} -MaxEvents 3 -ErrorAction SilentlyContinue | ForEach-Object { "LOG event $($_.Message)" }
           exit 0

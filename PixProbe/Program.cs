@@ -19,11 +19,12 @@ class UI : IUIDrawer
 class Program
 {
     static StreamWriter log;
+    static bool inspectResize;
     static void Say(string s) { log.WriteLine(s); log.Flush(); }
     static int Main(string[] args)
     {
         log = new StreamWriter(args[1]);
-        try { NativeLibrary.Load(Path.GetFullPath(args[0])); Run(); Say("PROBE DONE"); return 0; }
+        try { NativeLibrary.Load(Path.GetFullPath(args[0])); inspectResize = args[2] == "resize"; Run(); Say("PROBE DONE"); return 0; }
         catch (Exception e) { Say("FAILED " + e); return 1; }
     }
     static Vortice.Direct3D12.Debug.ID3D12InfoQueue info;
@@ -57,12 +58,12 @@ class Program
             using var list = device.CreateCommandList<Vortice.Direct3D12.ID3D12GraphicsCommandList>(0, Vortice.Direct3D12.CommandListType.Direct, allocator, null);
             using var read = device.CreateCommittedResource<Vortice.Direct3D12.ID3D12Resource>(new Vortice.Direct3D12.HeapProperties(Vortice.Direct3D12.HeapType.Readback), Vortice.Direct3D12.HeapFlags.None, Vortice.Direct3D12.ResourceDescription.Buffer(pitch * d.Height), Vortice.Direct3D12.ResourceStates.CopyDest);
             list.CopyTextureRegion(new Vortice.Direct3D12.TextureCopyLocation(read, new Vortice.Direct3D12.PlacedSubresourceFootPrint { Footprint = new Vortice.Direct3D12.SubresourceFootPrint(d.Format, (uint)d.Width, d.Height, 1, pitch) }), 0, 0, 0, new Vortice.Direct3D12.TextureCopyLocation(pair.Value, 0));
-            list.Close();
+            Say("    recorded"); list.Close();
             queue.ExecuteCommandList(list);
             using var fence = device.CreateFence();
             queue.Signal(fence, 1); fence.SetEventOnCompletion(1);
-            var data = read.Map<byte>(0, (int)(pitch * d.Height));
-            fixed (byte* start = data)
+            Say("    copied"); var data = read.Map<byte>(0, (int)(pitch * d.Height));
+            Say("    mapped"); fixed (byte* start = data)
             {
                 if (name == "Depth")
                 {
@@ -107,7 +108,7 @@ class Program
                 })).Wait();
         }
         Frames(6); Messages("6 frames"); Inspect(renderer, device);
-        for (int r = 0; r < 4; r++) { size = new ScreenSize((ushort)(500 + (r * 60)), 350); Frames(4); Messages($"resize {r}"); } Inspect(renderer, device);
+        for (int r = 0; r < 4; r++) { size = new ScreenSize((ushort)(500 + (r * 60)), 350); Frames(4); Messages($"resize {r}"); } if (inspectResize) Inspect(renderer, device);
         renderer.Dispose(); Messages("shutdown");
     }
 }
