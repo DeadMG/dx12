@@ -51,14 +51,14 @@ namespace Renderer.Direct3D12
                 {
                     foreach (var pair in previousFrameContext.GraphResourceMapping)
                     {
-                        // Use it or lose it.
+                        // Use it or lose it. The previous frame may still be running on the GPU, so lose it once this frame is done.
                         var resource = pair.Key;
                         if (resource is BackBufferResource) continue;
 
                         var thisFrameResource = graphAnalysis.Resources.SingleOrDefault(x => x.Resource.Key == resource.Key);
                         if (thisFrameResource == null)
                         {
-                            pair.Value.Dispose();
+                            resources.DisposeOnFrameEnd(pair.Value);
                             continue;
                         }
 
@@ -74,7 +74,7 @@ namespace Renderer.Direct3D12
                             }
                         }
 
-                        pair.Value.Dispose();
+                        resources.DisposeOnFrameEnd(pair.Value);
                         continue;
                     }
                 }

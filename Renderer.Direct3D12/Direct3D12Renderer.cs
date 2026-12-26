@@ -207,7 +207,7 @@ namespace Renderer.Direct3D12
                 rayReconstruction));
         }
 
-        public void Resize(FrameStats stats, ScreenSize size)
+        public async Task Resize(FrameStats stats, ScreenSize size)
         {
             var desc = swapChain.Description1;
 
@@ -215,6 +215,9 @@ namespace Renderer.Direct3D12
 
             using (stats.Measure("Resize back buffer"))
             {
+                // The frames in flight still use the old back buffers.
+                await frameTracker.WaitForIdle();
+
                 backBuffers.Dispose();
                 swapChain.ResizeBuffers(desc.BufferCount, size.Width, size.Height, desc.Format, desc.Flags);
 
@@ -230,7 +233,7 @@ namespace Renderer.Direct3D12
                 {
                     var stats = new FrameStats();
 
-                    Resize(stats, size);
+                    await Resize(stats, size);
 
                     using (var frameLease = await frameTracker.Get())
                     {
@@ -261,6 +264,8 @@ namespace Renderer.Direct3D12
 
         public void Dispose()
         {
+            frameTracker.WaitForIdle().Wait();
+
             backBuffers.Dispose();
             disposeTracker.Dispose();
 
