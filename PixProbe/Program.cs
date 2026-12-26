@@ -39,6 +39,46 @@ class Program
         }
         Say($"{stage}: {bad} debug layer messages");
     }
+    static object Get(object o, string f) => o.GetType().GetField(f, BindingFlags.NonPublic | BindingFlags.Instance).GetValue(o);
+    static unsafe void Inspect(Direct3D12Renderer renderer, Vortice.Direct3D12.ID3D12Device10 device)
+    {
+        var queue = (Vortice.Direct3D12.ID3D12CommandQueue)Get(renderer, "directCommandQueue");
+        var context = Get(Get(renderer, "graphExecutor"), "previousFrameContext");
+        var map = (System.Collections.Generic.Dictionary<Renderer.FrameGraph.Definitions.IGraphResource, Vortice.Direct3D12.ID3D12Resource>)context.GetType().GetProperty("GraphResourceMapping").GetValue(context);
+        foreach (var pair in map)
+        {
+            if (pair.Key is Renderer.FrameGraph.Definitions.BackBufferResource) continue;
+            var d = pair.Value.Description;
+            var name = pair.Key.Key.Description;
+            Say($"  {name}: {d.Width}x{d.Height}");
+            if (name != "Depth" && name != "Motion vectors") continue;
+            var pitch = ((uint)d.Width * 4 + 255) & ~255u;
+            using var allocator = device.CreateCommandAllocator(Vortice.Direct3D12.CommandListType.Direct);
+            using var list = device.CreateCommandList<Vortice.Direct3D12.ID3D12GraphicsCommandList>(0, Vortice.Direct3D12.CommandListType.Direct, allocator, null);
+            using var read = device.CreateCommittedResource<Vortice.Direct3D12.ID3D12Resource>(new Vortice.Direct3D12.HeapProperties(Vortice.Direct3D12.HeapType.Readback), Vortice.Direct3D12.HeapFlags.None, Vortice.Direct3D12.ResourceDescription.Buffer(pitch * d.Height), Vortice.Direct3D12.ResourceStates.CopyDest);
+            list.CopyTextureRegion(new Vortice.Direct3D12.TextureCopyLocation(read, new Vortice.Direct3D12.PlacedSubresourceFootPrint { Footprint = new Vortice.Direct3D12.SubresourceFootPrint(d.Format, (uint)d.Width, d.Height, 1, pitch) }), 0, 0, 0, new Vortice.Direct3D12.TextureCopyLocation(pair.Value, 0));
+            list.Close();
+            queue.ExecuteCommandList(list);
+            using var fence = device.CreateFence();
+            queue.Signal(fence, 1); fence.SetEventOnCompletion(1);
+            var data = read.Map<byte>(0, (int)(pitch * d.Height));
+            fixed (byte* start = data)
+            {
+                if (name == "Depth")
+                {
+                    int hit = 0;
+                    for (uint y = 0; y < d.Height; y++) for (uint x = 0; x < d.Width; x++) if (((float*)(start + y * pitch))[x] < 60000) hit++;
+                    Say($"    sphere covers {hit / (double)(d.Width * d.Height):P3}");
+                }
+                else
+                {
+                    var row = (Half*)(start + d.Height / 2 * pitch); var i = d.Width / 2;
+                    Say($"    centre moved {(float)row[i * 2]:F4}, {(float)row[i * 2 + 1]:F4} px, as a share of the width {(float)row[i * 2] / d.Width:F6}");
+                }
+            }
+            read.Unmap(0);
+        }
+    }
     static void Run()
     {
         var window = new Window();
@@ -56,17 +96,18 @@ class Program
             StarCategories = [new StarCategory { Cutoff = 1, Colour = new SRGB(1, 1, 1) }], Id = Guid.NewGuid(), Name = "Test",
         };
         var volume = new Volume(map, []);
+        float x = -8;
         void Frames(int n)
         {
             for (int i = 0; i < n; i++)
                 renderer.Render(size, new FrameGraphCalculator().GetFrameGraph(new FramePasses
                 {
-                    Raytrace = new RaytracePass { Volume = volume, Camera = new Camera(new CameraData(size, Vector3.Zero, Quaternion.Identity, 90)) },
+                    Raytrace = new RaytracePass { Volume = volume, Camera = new Camera(new CameraData(size, new Vector3(x += 0.5f, 0, 0), Quaternion.Identity, 90)) },
                     DrawUI = new DrawUIPass { Drawer = new UI() },
                 })).Wait();
         }
-        Frames(6); Messages("6 frames");
-        for (int r = 0; r < 4; r++) { size = new ScreenSize((ushort)(500 + (r * 60)), 350); Frames(4); Messages($"resize {r}"); }
+        Frames(6); Messages("6 frames"); Inspect(renderer, device);
+        for (int r = 0; r < 4; r++) { size = new ScreenSize((ushort)(500 + (r * 60)), 350); Frames(4); Messages($"resize {r}"); } Inspect(renderer, device);
         renderer.Dispose(); Messages("shutdown");
     }
 }
