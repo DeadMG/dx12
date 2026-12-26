@@ -23,7 +23,28 @@ namespace Renderer.Direct3D12.Graph
         {
             if (begin.Resource.Type is TextureResourceType texture)
             {
-                context.GraphResourceMapping[begin.Resource] = context.Resources.DisposeOnFrameEnd(context.Resources.Device.CreateCommittedResource3<Vortice.Direct3D12.ID3D12Resource>(
+                if (context.GraphResourceMapping.ContainsKey(begin.Resource))
+                {
+                    // We were re-used from a previous frame.
+                    // Just barrier it into the right state.
+                    context.Resources.CommandList.Barrier(new Vortice.Direct3D12.BarrierGroup([
+                        new Vortice.Direct3D12.TextureBarrier
+                        {
+                            Resource = context.GraphResourceMapping[begin.Resource],
+
+                            SyncBefore = Vortice.Direct3D12.BarrierSync.None,
+                            AccessBefore = Vortice.Direct3D12.BarrierAccess.NoAccess,
+                            LayoutBefore = Vortice.Direct3D12.BarrierLayout.Undefined,
+
+                            SyncAfter = Vortice.Direct3D12.BarrierSync.All,
+                            LayoutAfter = GraphMapper.MapLayout(begin.Access),
+                            AccessAfter = GraphMapper.MapAccess(begin.Access)
+                        }
+                    ]));
+                    return;
+                }
+
+                context.GraphResourceMapping[begin.Resource] = context.Resources.Device.CreateCommittedResource3<Vortice.Direct3D12.ID3D12Resource>(
                     Vortice.Direct3D12.HeapProperties.DefaultHeapProperties,
                     Vortice.Direct3D12.HeapFlags.None,
                     Description(context.ScreenSize, texture),
@@ -31,7 +52,8 @@ namespace Renderer.Direct3D12.Graph
                     null,
                     null,
                     null
-                    ).Name(begin.Resource.Key.Description));
+                    ).Name(begin.Resource.Key.Description);
+
                 return;
             }
 

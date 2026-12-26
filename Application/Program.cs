@@ -91,7 +91,7 @@ namespace Application
                 TurnRate = (float)Math.PI / 2,
             };
 
-            var brightness = 10;
+            var brightness = 5;
             var map = new Map {
                 AmbientLightLevel = 0.008f,
                 Dimensions = new Vector3(100000, 100000, 100000),

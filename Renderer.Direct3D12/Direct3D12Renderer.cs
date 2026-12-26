@@ -185,13 +185,13 @@ namespace Renderer.Direct3D12
                 }
             }));
 
-            graphExecutor = new GraphExecutor(swapChain.Description1.Format, 
-                directCommandQueue, 
-                swapChain, 
-                uIRenderer, 
+            graphExecutor = disposeTracker.Track(new GraphExecutor(swapChain.Description1.Format,
+                directCommandQueue,
+                swapChain,
+                uIRenderer,
                 raytraceVolumeRenderer,
                 tonemapPixelShader,
-                tonemapPipelineState);
+                tonemapPipelineState));
         }
 
         public void Resize(ScreenSize size)

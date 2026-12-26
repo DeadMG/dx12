@@ -11,7 +11,7 @@ using System.Linq;
 
 namespace Renderer.Direct3D12
 {
-    internal class GraphExecutor
+    internal class GraphExecutor : IDisposable
     {
         private readonly Vortice.Direct3D12.ID3D12CommandQueue directQueue;
         private readonly Vortice.DXGI.IDXGISwapChain swapChain;
@@ -20,6 +20,7 @@ namespace Renderer.Direct3D12
         private readonly RaytracingVolumeRenderer volumeRenderer;
         private readonly Shaders.Rasteriser.Tonemap.RasterPixel tonemapShader;
         private readonly Vortice.Direct3D12.ID3D12PipelineState tonemapPipelineState;
+        private GraphExecutionContext? previousFrameContext = null;
 
         public GraphExecutor(Vortice.DXGI.Format backBufferFormat, Vortice.Direct3D12.ID3D12CommandQueue directQueue, Vortice.DXGI.IDXGISwapChain swapChain, UIRenderer renderer, RaytracingVolumeRenderer volumeRenderer, Shaders.Rasteriser.Tonemap.RasterPixel tonemapShader, Vortice.Direct3D12.ID3D12PipelineState tonemapPipelineState)
         {
@@ -42,6 +43,38 @@ namespace Renderer.Direct3D12
 
             context.GraphResourceMapping[graphAnalysis.BackBuffer] = backBuffer;
 
+            if (previousFrameContext != null)
+            {
+                foreach (var pair in previousFrameContext.GraphResourceMapping)
+                {
+                    // Use it or lose it.
+                    var resource = pair.Key;
+                    if (resource is BackBufferResource) continue;
+
+                    var thisFrameResource = graphAnalysis.Resources.SingleOrDefault(x => x.Resource.Key == resource.Key);
+                    if (thisFrameResource == null)
+                    {
+                        pair.Value.Dispose();
+                        continue;
+                    }
+
+                    if (resource.Type is TextureResourceType textureType)
+                    {
+                        if (textureType.Dimensions is BackBufferDimension)
+                        {
+                            if (previousFrameContext.ScreenSize == screenSize)
+                            {
+                                context.GraphResourceMapping[thisFrameResource.Resource] = pair.Value;
+                                continue;
+                            }
+                        }
+                    }
+
+                    pair.Value.Dispose();
+                    continue;
+                }
+            }
+
             var instructions = graphAnalysis.Instructions
                 .Select(x => MapInstruction(graphAnalysis, x));
 
@@ -49,6 +82,8 @@ namespace Renderer.Direct3D12
             {
                 instruction.Execute(context);
             }
+
+            previousFrameContext = context;
         }
 
         private IGraphInstructionExecutor MapInstruction(FrameGraphAnalysis graphAnalysis, IGraphInstruction instruction)
@@ -71,6 +106,18 @@ namespace Renderer.Direct3D12
             if (operation is TonemapOperation tonemap) return new TonemapExecutor(tonemap, tonemapShader, tonemapPipelineState);
 
             throw new NotImplementedException();
+        }
+
+        public void Dispose()
+        {
+            if (previousFrameContext != null)
+            {
+                foreach(var resource in previousFrameContext.GraphResourceMapping)
+                {
+                    if (resource.Key is BackBufferResource) continue;
+                    resource.Value.Dispose();
+                }
+            }
         }
 
         private class Nothing : IGraphInstructionExecutor

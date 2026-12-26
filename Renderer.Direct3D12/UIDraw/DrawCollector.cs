@@ -46,6 +46,5 @@ namespace Renderer.Direct3D12.UIDraw
         }
 
         public IBrush GetSolidBrush(SRGBA colour) => new SolidBrush { Colour = colour };
-
     }
 }
