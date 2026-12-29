@@ -13,4 +13,11 @@
     public class BackBufferDimension : IResourceDimension
     {
     }
+
+    /// <summary>
+    /// The size that the scene is rendered at. Smaller than the back buffer if the denoiser also upscales.
+    /// </summary>
+    public class RenderDimension : IResourceDimension
+    {
+    }
 }

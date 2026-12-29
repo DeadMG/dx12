@@ -137,16 +137,21 @@ namespace Application
             var listener = new WindowListener(controlScheme);
             window.Listener = listener;
 
+            // Shared, so that Nsight measures the same rendering as a normal run.
+            const UpscalingMode upscaling = UpscalingMode.Quality;
+
             var standardOptions = new Options
             {
                 D3DBreak = true,
                 D3DDebugLayer = true,
                 DXGIBreak = true,
                 PIX = true,
+                Upscaling = upscaling,
             };
 
             var nSightOptions = new Options
             {
+                Upscaling = upscaling,
             };
 
             using (var renderer = await platform.CreateRenderer(window, standardOptions))

@@ -47,7 +47,7 @@ namespace Renderer.Direct3D12.Graph
                 context.GraphResourceMapping[begin.Resource] = context.Resources.Device.CreateCommittedResource3<Vortice.Direct3D12.ID3D12Resource>(
                     Vortice.Direct3D12.HeapProperties.DefaultHeapProperties,
                     Vortice.Direct3D12.HeapFlags.None,
-                    Description(context.ScreenSize, texture),
+                    Description(context.GetSize(texture.Dimensions), texture),
                     GraphMapper.MapLayout(begin.Access),
                     null,
                     null,
@@ -61,9 +61,8 @@ namespace Renderer.Direct3D12.Graph
             throw new NotImplementedException();
         }
 
-        public Vortice.Direct3D12.ResourceDescription1 Description(ScreenSize screenSize, TextureResourceType texture)
+        public Vortice.Direct3D12.ResourceDescription1 Description(ScreenSize size, TextureResourceType texture)
         {
-            var specificDimensions = texture.Dimensions as SpecificResourceDimension;
             return new Vortice.Direct3D12.ResourceDescription1
             {
                 SampleDescription = new Vortice.DXGI.SampleDescription { Count = 1, Quality = 0 },
@@ -71,8 +70,8 @@ namespace Renderer.Direct3D12.Graph
                 Dimension = Vortice.Direct3D12.ResourceDimension.Texture2D,
                 Format = texture.Format == TextureFormat.BackBufferFormat ? backBufferFormat : MapFormat(texture.Format),
                 MipLevels = 1,
-                Height = (uint)(specificDimensions?.Height ?? screenSize.Height),
-                Width = (ulong)(specificDimensions?.Width ?? screenSize.Width),
+                Height = size.Height,
+                Width = size.Width,
                 Layout = Vortice.Direct3D12.TextureLayout.Unknown,
                 Flags = GraphMapper.MapResourceFlags(accessTypes),
             };

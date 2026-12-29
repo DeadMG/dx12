@@ -29,6 +29,7 @@ namespace Renderer.Direct3D12
         private readonly RaytracingVolumeRenderer raytraceVolumeRenderer;
         private readonly UIRenderer uIRenderer;
         private readonly GraphExecutor graphExecutor;
+        private readonly RayReconstruction? rayReconstruction;
         private readonly Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList;
         private readonly ReadonlyPool readonlyPool;
         private readonly MapResourceCache mapResourceCache;
@@ -123,6 +124,15 @@ namespace Renderer.Direct3D12
                     swapChain = disposeTracker.Track(temp.QueryInterface<Vortice.DXGI.IDXGISwapChain3>());
                 }
 
+                // Tracked after the device and swap chain, so that it is disposed before them.
+                rayReconstruction = RayReconstruction.TryCreate(device, options.Upscaling);
+
+                if (rayReconstruction != null)
+                {
+                    swapChain = disposeTracker.Track(rayReconstruction.UpgradeSwapChain(swapChain));
+                    disposeTracker.Track(rayReconstruction);
+                }
+
                 factory.MakeWindowAssociation(hWnd, Vortice.DXGI.WindowAssociationFlags.IgnoreAltEnter);
             }
 
@@ -193,10 +203,11 @@ namespace Renderer.Direct3D12
                 uIRenderer,
                 raytraceVolumeRenderer,
                 tonemapPixelShader,
-                tonemapPipelineState));
+                tonemapPipelineState,
+                rayReconstruction));
         }
 
-        public void Resize(FrameStats stats, ScreenSize size)
+        public async Task Resize(FrameStats stats, ScreenSize size)
         {
             var desc = swapChain.Description1;
 
@@ -204,6 +215,9 @@ namespace Renderer.Direct3D12
 
             using (stats.Measure("Resize back buffer"))
             {
+                // The frames in flight still use the old back buffers.
+                await frameTracker.WaitForIdle();
+
                 backBuffers.Dispose();
                 swapChain.ResizeBuffers(desc.BufferCount, size.Width, size.Height, desc.Format, desc.Flags);
 
@@ -219,7 +233,7 @@ namespace Renderer.Direct3D12
                 {
                     var stats = new FrameStats();
 
-                    Resize(stats, size);
+                    await Resize(stats, size);
 
                     using (var frameLease = await frameTracker.Get())
                     {
@@ -250,6 +264,8 @@ namespace Renderer.Direct3D12
 
         public void Dispose()
         {
+            frameTracker.WaitForIdle().Wait();
+
             backBuffers.Dispose();
             disposeTracker.Dispose();
 

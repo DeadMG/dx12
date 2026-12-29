@@ -28,7 +28,10 @@ Create structs with `new T()`, not `default`: the parameterless constructor fill
 
 ## Runtime files
 
-The binaries are not in this repository. Copy `sl.interposer.dll`, `sl.common.dll` and the plugins you load
-(for Ray Reconstruction, `sl.dlss_d.dll` and `nvngx_dlssd.dll`) from the SDK's `bin/x64` folder next to the
-executable. Production builds should use the signed release binaries and verify `sl.interposer.dll`'s signature
-before loading it (see `sl_security.h`).
+The binaries are not in this repository. The first build downloads the SDK release from GitHub, checks its hash and
+copies the files that Ray Reconstruction needs next to the executable: `sl.interposer.dll`, `sl.common.dll`,
+`sl.dlss_d.dll` and `nvngx_dlssd.dll`. To load another feature, add its files to `StreamlineBinary` in
+`Streamline.csproj`.
+
+These are the signed release binaries. Production builds should also verify `sl.interposer.dll`'s signature before
+loading it (see `sl_security.h`).

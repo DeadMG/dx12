@@ -59,6 +59,9 @@ namespace Renderer.Direct3D12
             }
         }
 
+        /// <summary>Waits until the GPU has finished every frame so far.</summary>
+        public Task WaitForIdle() => new FenceWait(fence, fenceValue).AsTask();
+
         public void Dispose() => tracker.Dispose();
 
         private record class FrameResourcesEntry(ulong FenceId, FrameResources Resources)
