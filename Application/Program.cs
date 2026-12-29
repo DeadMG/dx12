@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Data.Mesh;
@@ -154,7 +155,10 @@ namespace Application
                 Upscaling = upscaling,
             };
 
-            using (var renderer = await platform.CreateRenderer(window, standardOptions))
+            // Pass --nsight to run without the debug layer, debug breaks and PIX.
+            var options = args.Contains("--nsight", StringComparer.OrdinalIgnoreCase) ? nSightOptions : standardOptions;
+
+            using (var renderer = await platform.CreateRenderer(window, options))
             using (var cts = new CancellationTokenSource())
             {
                 var renderLoop = CoreLoop(renderer, listener, scenario, uiState, controlScheme, cts.Token);
