@@ -8,22 +8,24 @@ using Renderer.FrameGraph.Instructions;
 using Renderer.Scene.Operations;
 using System;
 using System.Linq;
+using Vortice.Direct3D12;
+using Vortice.DXGI;
 
 namespace Renderer.Direct3D12
 {
     internal class GraphExecutor : IDisposable
     {
-        private readonly Vortice.Direct3D12.ID3D12CommandQueue directQueue;
-        private readonly Vortice.DXGI.IDXGISwapChain swapChain;
-        private readonly Vortice.DXGI.Format backBufferFormat;
+        private readonly ID3D12CommandQueue directQueue;
+        private readonly IDXGISwapChain swapChain;
+        private readonly Format backBufferFormat;
         private readonly UIRenderer renderer;
         private readonly RaytracingVolumeRenderer volumeRenderer;
         private readonly Shaders.Rasteriser.Tonemap.RasterPixel tonemapShader;
-        private readonly Vortice.Direct3D12.ID3D12PipelineState tonemapPipelineState;
+        private readonly ID3D12PipelineState tonemapPipelineState;
         private readonly RayReconstruction? rayReconstruction;
         private GraphExecutionContext? previousFrameContext = null;
 
-        public GraphExecutor(Vortice.DXGI.Format backBufferFormat, Vortice.Direct3D12.ID3D12CommandQueue directQueue, Vortice.DXGI.IDXGISwapChain swapChain, UIRenderer renderer, RaytracingVolumeRenderer volumeRenderer, Shaders.Rasteriser.Tonemap.RasterPixel tonemapShader, Vortice.Direct3D12.ID3D12PipelineState tonemapPipelineState, RayReconstruction? rayReconstruction)
+        public GraphExecutor(Format backBufferFormat, ID3D12CommandQueue directQueue, IDXGISwapChain swapChain, UIRenderer renderer, RaytracingVolumeRenderer volumeRenderer, Shaders.Rasteriser.Tonemap.RasterPixel tonemapShader, ID3D12PipelineState tonemapPipelineState, RayReconstruction? rayReconstruction)
         {
             this.backBufferFormat = backBufferFormat;
             this.directQueue = directQueue;
@@ -35,7 +37,7 @@ namespace Renderer.Direct3D12
             this.rayReconstruction = rayReconstruction;
         }
 
-        public void Execute(FrameStats stats, Vortice.Direct3D12.ID3D12Resource backBuffer, ScreenSize screenSize, FrameResources resources, FrameGraphAnalysis graphAnalysis)
+        public void Execute(FrameStats stats, ID3D12Resource backBuffer, ScreenSize screenSize, FrameResources resources, FrameGraphAnalysis graphAnalysis)
         {
             var context = new GraphExecutionContext
             {

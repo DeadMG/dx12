@@ -1,48 +1,49 @@
 ﻿using System;
 using System.Collections.Generic;
 using Util;
+using Vortice.Direct3D12;
 
 namespace Renderer.Direct3D12
 {
     internal class DescriptorHeapAccumulator : IDisposable
     {
         private readonly DisposeTracker disposeTracker = new DisposeTracker();
-        private readonly Vortice.Direct3D12.ID3D12Device10 device;
+        private readonly ID3D12Device device;
 
         private readonly BufferHeap cbvUavSrvHeap;
         private readonly RenderTargetHeap renderTargetHeap;
 
-        public DescriptorHeapAccumulator(Vortice.Direct3D12.ID3D12Device10 device)
+        public DescriptorHeapAccumulator(ID3D12Device device)
         {
             this.device = device;
 
-            cbvUavSrvHeap = disposeTracker.Track(new BufferHeap(device, new Vortice.Direct3D12.DescriptorHeapDescription
+            cbvUavSrvHeap = disposeTracker.Track(new BufferHeap(device, new DescriptorHeapDescription
             {
                 DescriptorCount = 100000,
-                Flags = Vortice.Direct3D12.DescriptorHeapFlags.ShaderVisible,
+                Flags = DescriptorHeapFlags.ShaderVisible,
                 NodeMask = 0,
-                Type = Vortice.Direct3D12.DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView
+                Type = DescriptorHeapType.ConstantBufferViewShaderResourceViewUnorderedAccessView
             }));
 
-            renderTargetHeap = disposeTracker.Track(new RenderTargetHeap(device, new Vortice.Direct3D12.DescriptorHeapDescription
+            renderTargetHeap = disposeTracker.Track(new RenderTargetHeap(device, new DescriptorHeapDescription
             {
                 DescriptorCount = 10000,
-                Flags = Vortice.Direct3D12.DescriptorHeapFlags.None,
+                Flags = DescriptorHeapFlags.None,
                 NodeMask = 0,
-                Type = Vortice.Direct3D12.DescriptorHeapType.RenderTargetView
+                Type = DescriptorHeapType.RenderTargetView
             }));
         }
 
         public uint AddStructuredBuffer(BufferView buffer) =>
             cbvUavSrvHeap.AddStructuredBuffer(buffer).Index;
 
-        public uint Add2DUAV(Vortice.Direct3D12.ID3D12Resource buffer) =>
-            cbvUavSrvHeap.AddUAV(buffer, new Vortice.Direct3D12.UnorderedAccessViewDescription { ViewDimension = Vortice.Direct3D12.UnorderedAccessViewDimension.Texture2D }).Index;
+        public uint Add2DUAV(ID3D12Resource buffer) =>
+            cbvUavSrvHeap.AddUAV(buffer, new UnorderedAccessViewDescription { ViewDimension = UnorderedAccessViewDimension.Texture2D }).Index;
 
         public TLASReservation ReserveRaytracingStructure() =>
             cbvUavSrvHeap.ReserveRaytracingStructure();
 
-        public Vortice.Direct3D12.CpuDescriptorHandle AddRenderTargetView(Vortice.Direct3D12.ID3D12Resource renderTarget, Vortice.Direct3D12.RenderTargetViewDescription? desc = null) =>
+        public CpuDescriptorHandle AddRenderTargetView(ID3D12Resource renderTarget, RenderTargetViewDescription? desc = null) =>
             renderTargetHeap.AddRenderTargetView(renderTarget, desc).Handle;
 
         public void Reset()
@@ -51,7 +52,7 @@ namespace Renderer.Direct3D12
             renderTargetHeap.Reset();
         }
 
-        public Vortice.Direct3D12.ID3D12DescriptorHeap[] GetHeaps()
+        public ID3D12DescriptorHeap[] GetHeaps()
         {
             return [cbvUavSrvHeap.Heap];
         }
@@ -64,13 +65,13 @@ namespace Renderer.Direct3D12
         private class DescriptorHeapHolder : IDisposable
         {
             private readonly DisposeTracker disposeTracker = new DisposeTracker();
-            private readonly Vortice.Direct3D12.ID3D12DescriptorHeap heap;
+            private readonly ID3D12DescriptorHeap heap;
             private readonly uint increment;
-            protected readonly Vortice.Direct3D12.ID3D12Device10 device;
+            protected readonly ID3D12Device device;
 
             private uint start;
 
-            public DescriptorHeapHolder(string name, Vortice.Direct3D12.ID3D12Device10 device, Vortice.Direct3D12.DescriptorHeapDescription desc)
+            public DescriptorHeapHolder(string name, ID3D12Device device, DescriptorHeapDescription desc)
             {
                 this.device = device;
 
@@ -100,12 +101,12 @@ namespace Renderer.Direct3D12
                 };
             }
 
-            public Vortice.Direct3D12.ID3D12DescriptorHeap Heap => heap;
+            public ID3D12DescriptorHeap Heap => heap;
         }
 
         private class BufferHeap : DescriptorHeapHolder
         {
-            public BufferHeap(Vortice.Direct3D12.ID3D12Device10 device, Vortice.Direct3D12.DescriptorHeapDescription desc) : base("Accumulator CBV/UAV/SRV heap", device, desc)
+            public BufferHeap(ID3D12Device device, DescriptorHeapDescription desc) : base("Accumulator CBV/UAV/SRV heap", device, desc)
             {
             }
 
@@ -116,29 +117,29 @@ namespace Renderer.Direct3D12
                 if (buffer.NumElements == 0)
                 {
                     device.CreateShaderResourceView(null,
-                        new Vortice.Direct3D12.ShaderResourceViewDescription
+                        new ShaderResourceViewDescription
                         {
                             Buffer = buffer.SRV,
-                            ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Buffer,
-                            Shader4ComponentMapping = Vortice.Direct3D12.ShaderComponentMapping.Default,
+                            ViewDimension = ShaderResourceViewDimension.Buffer,
+                            Shader4ComponentMapping = ShaderComponentMapping.Default,
                         },
                         slot.Handle);
                 }
                 else
                 {
                     device.CreateShaderResourceView(buffer.Resource,
-                        new Vortice.Direct3D12.ShaderResourceViewDescription
+                        new ShaderResourceViewDescription
                         {
                             Buffer = buffer.SRV,
-                            ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.Buffer,
-                            Shader4ComponentMapping = Vortice.Direct3D12.ShaderComponentMapping.Default,
+                            ViewDimension = ShaderResourceViewDimension.Buffer,
+                            Shader4ComponentMapping = ShaderComponentMapping.Default,
                         },
                         slot.Handle);
                 }
                 return slot;
             }
 
-            public DescriptorHeapSlot AddUAV(Vortice.Direct3D12.ID3D12Resource buffer, Vortice.Direct3D12.UnorderedAccessViewDescription desc)
+            public DescriptorHeapSlot AddUAV(ID3D12Resource buffer, UnorderedAccessViewDescription desc)
             {
                 var slot = GetSlot();
                 
@@ -155,11 +156,11 @@ namespace Renderer.Direct3D12
 
         private class RenderTargetHeap : DescriptorHeapHolder
         {
-            public RenderTargetHeap(Vortice.Direct3D12.ID3D12Device10 device, Vortice.Direct3D12.DescriptorHeapDescription desc) : base("Accumulator Render target heap", device, desc)
+            public RenderTargetHeap(ID3D12Device device, DescriptorHeapDescription desc) : base("Accumulator Render target heap", device, desc)
             {
             }
             
-            public DescriptorHeapSlot AddRenderTargetView(Vortice.Direct3D12.ID3D12Resource renderTarget, Vortice.Direct3D12.RenderTargetViewDescription? desc)
+            public DescriptorHeapSlot AddRenderTargetView(ID3D12Resource renderTarget, RenderTargetViewDescription? desc)
             {
                 var slot = GetSlot();
                 device.CreateRenderTargetView(renderTarget, desc, slot.Handle);
@@ -170,15 +171,15 @@ namespace Renderer.Direct3D12
         public struct DescriptorHeapSlot
         {
             public uint Index;
-            public Vortice.Direct3D12.CpuDescriptorHandle Handle;
+            public CpuDescriptorHandle Handle;
         }
 
         public class TLASReservation
         {
             private readonly DescriptorHeapSlot slot;
-            private readonly Vortice.Direct3D12.ID3D12Device10 device;
+            private readonly ID3D12Device device;
 
-            public TLASReservation(DescriptorHeapSlot slot, Vortice.Direct3D12.ID3D12Device10 device)
+            public TLASReservation(DescriptorHeapSlot slot, ID3D12Device device)
             {
                 this.slot = slot;
                 this.device = device;
@@ -189,11 +190,11 @@ namespace Renderer.Direct3D12
             public void Commit(BufferView TLAS)
             {
                 device.CreateShaderResourceView(null,
-                    new Vortice.Direct3D12.ShaderResourceViewDescription
+                    new ShaderResourceViewDescription
                     {
-                        ViewDimension = Vortice.Direct3D12.ShaderResourceViewDimension.RaytracingAccelerationStructure,
-                        Shader4ComponentMapping = Vortice.Direct3D12.ShaderComponentMapping.Default,
-                        RaytracingAccelerationStructure = new Vortice.Direct3D12.RaytracingAccelerationStructureShaderResourceView
+                        ViewDimension = ShaderResourceViewDimension.RaytracingAccelerationStructure,
+                        Shader4ComponentMapping = ShaderComponentMapping.Default,
+                        RaytracingAccelerationStructure = new RaytracingAccelerationStructureShaderResourceView
                         {
                             Location = TLAS.GPUVirtualAddress,
                         }

@@ -5,25 +5,26 @@ using Simulation;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using Vortice.Mathematics;
 
 namespace Renderer.Direct3D12
 {
     internal static class Extensions
     {
         // Convert from "straight" alpha to "premultiplied" alpha
-        public static Vortice.Mathematics.Color AsColour4(this SRGBA colour)
+        public static Color AsColour4(this SRGBA colour)
         {
-            return new Vortice.Mathematics.Color(colour.R * colour.A, colour.G * colour.A, colour.B * colour.A, colour.A);
+            return new Color(colour.R * colour.A, colour.G * colour.A, colour.B * colour.A, colour.A);
         }
 
-        public static Vortice.Mathematics.Rect AsRawRectangleF(this ScreenRectangle rect)
+        public static Rect AsRawRectangleF(this ScreenRectangle rect)
         {
-            return new Vortice.Mathematics.Rect(rect.Start.X, rect.Start.Y, rect.End.X - rect.Start.X, rect.End.Y - rect.Start.Y);
+            return new Rect(rect.Start.X, rect.Start.Y, rect.End.X - rect.Start.X, rect.End.Y - rect.Start.Y);
         }
 
-        public static Vortice.DXGI.IDXGIAdapter1[] GetAdapters(this Vortice.DXGI.IDXGIFactory5 factory)
+        public static IDXGIAdapter[] GetAdapters(this IDXGIFactory factory)
         {
-            var result = new List<Vortice.DXGI.IDXGIAdapter1>();
+            var result = new List<IDXGIAdapter>();
             for (int index = 0; factory.EnumAdapters1(index, out var adapter).Success; index++)
             {
                 result.Add(adapter);
@@ -32,10 +33,10 @@ namespace Renderer.Direct3D12
             return result.ToArray();
         }
 
-        public static Vortice.Mathematics.Matrix3x4 AsAffine(this Matrix4x4 matrix)
+        public static Matrix3x4 AsAffine(this Matrix4x4 matrix)
         {
             var worldMatrix = Matrix4x4.Transpose(matrix); // HLSL uses the opposite convention
-            return new Vortice.Mathematics.Matrix3x4(
+            return new Matrix3x4(
                 worldMatrix.M11, worldMatrix.M12, worldMatrix.M13, worldMatrix.M14,
                 worldMatrix.M21, worldMatrix.M22, worldMatrix.M23, worldMatrix.M24,
                 worldMatrix.M31, worldMatrix.M32, worldMatrix.M33, worldMatrix.M34);

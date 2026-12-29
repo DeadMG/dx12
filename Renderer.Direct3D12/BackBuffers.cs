@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using Util;
+using Vortice.Direct3D12;
 
 namespace Renderer.Direct3D12
 {
@@ -8,13 +9,13 @@ namespace Renderer.Direct3D12
     {
         private readonly DisposeTracker disposeTracker = new DisposeTracker();
 
-        public readonly List<Vortice.Direct3D12.ID3D12Resource> backBuffers = new List<Vortice.Direct3D12.ID3D12Resource>();
+        public readonly List<ID3D12Resource> backBuffers = new List<ID3D12Resource>();
 
-        public BackBuffers(Vortice.DXGI.IDXGISwapChain3 swapChain)
+        public BackBuffers(IDXGISwapChain swapChain)
         {
             for (int i = 0; i < swapChain.Description1.BufferCount; ++i)
             {
-                var backBuffer = disposeTracker.Track(swapChain.GetBuffer<Vortice.Direct3D12.ID3D12Resource>(i).Name($"Back buffer {i}"));
+                var backBuffer = disposeTracker.Track(swapChain.GetBuffer<ID3D12Resource>(i).Name($"Back buffer {i}"));
 
                 backBuffers.Add(backBuffer);
             }

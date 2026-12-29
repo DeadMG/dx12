@@ -1,11 +1,14 @@
-﻿namespace Renderer.Direct3D12.Graph
+﻿using Vortice.Direct3D12;
+using Vortice.DXGI;
+
+namespace Renderer.Direct3D12.Graph
 {
     internal class PresentExecutor : IGraphInstructionExecutor
     {
-        private readonly Vortice.Direct3D12.ID3D12CommandQueue directQueue;
-        private readonly Vortice.DXGI.IDXGISwapChain swapChain;
+        private readonly ID3D12CommandQueue directQueue;
+        private readonly IDXGISwapChain swapChain;
 
-        public PresentExecutor(Vortice.Direct3D12.ID3D12CommandQueue directQueue, Vortice.DXGI.IDXGISwapChain swapChain)
+        public PresentExecutor(ID3D12CommandQueue directQueue, IDXGISwapChain swapChain)
         {
             this.directQueue = directQueue;
             this.swapChain = swapChain;
@@ -15,7 +18,7 @@
         {
             context.Resources.CommandList.Close();
             directQueue.ExecuteCommandList(context.Resources.CommandList);
-            swapChain.Present(1, Vortice.DXGI.PresentFlags.None);
+            swapChain.Present(1, PresentFlags.None);
         }
     }
 }

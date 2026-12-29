@@ -15,30 +15,31 @@ namespace Renderer.Direct3D12.Shaders.Emit
             return @$"using System.Collections.Generic;
 using Util;
 using System.Runtime.InteropServices;
+using Vortice.Direct3D12;
 
 namespace Renderer.Direct3D12.{location} {{
     internal class {name} : IComputeShader {{
         private readonly DisposeTracker disposeTracker = new DisposeTracker();
-        private readonly Vortice.Direct3D12.ID3D12PipelineState pipelineState;
-        private readonly Vortice.Direct3D12.ID3D12RootSignature signature;
+        private readonly ID3D12PipelineState pipelineState;
+        private readonly ID3D12RootSignature signature;
 
-        public {name}(Vortice.Direct3D12.ID3D12Device10 device) 
+        public {name}(ID3D12Device device) 
         {{
-            var parameters = new List<Vortice.Direct3D12.RootParameter1>();
+            var parameters = new List<RootParameter1>();
             {ConstantParameter(constant, typeLookup)}
 
-            signature = disposeTracker.Track(device.CreateRootSignature(new Vortice.Direct3D12.RootSignatureDescription1(Vortice.Direct3D12.RootSignatureFlags.ConstantBufferViewShaderResourceViewUnorderedAccessViewHeapDirectlyIndexed, parameters.ToArray()))).Name(""{location}.{name} signature"");
-            pipelineState = disposeTracker.Track(device.CreateComputePipelineState(new Vortice.Direct3D12.ComputePipelineStateDescription
+            signature = disposeTracker.Track(device.CreateRootSignature(new RootSignatureDescription1(RootSignatureFlags.ConstantBufferViewShaderResourceViewUnorderedAccessViewHeapDirectlyIndexed, parameters.ToArray()))).Name(""{location}.{name} signature"");
+            pipelineState = disposeTracker.Track(device.CreateComputePipelineState(new ComputePipelineStateDescription
             {{
                 ComputeShader = dxil,
                 RootSignature = signature,
-                Flags = Vortice.Direct3D12.PipelineStateFlags.None,
+                Flags = PipelineStateFlags.None,
                 NodeMask = 0
             }}));
         }}
 
-        public Vortice.Direct3D12.ID3D12PipelineState PipelineState => pipelineState;
-        public Vortice.Direct3D12.ID3D12RootSignature RootSignature => signature;
+        public ID3D12PipelineState PipelineState => pipelineState;
+        public ID3D12RootSignature RootSignature => signature;
 
         public void Dispose()
         {{
@@ -53,7 +54,7 @@ namespace Renderer.Direct3D12.{location} {{
         private string ConstantParameter(BoundInput? constant, Dictionary<string, string> typeLookup)
         {
             if (constant == null) return "// no constant parameter";
-            return $"parameters.Add(new Vortice.Direct3D12.RootParameter1(new Vortice.Direct3D12.RootConstants(0, 0, (uint)Marshal.SizeOf<Shaders.Data.{typeLookup[constant.Type.Name]}>() / 4), Vortice.Direct3D12.ShaderVisibility.All));";
+            return $"parameters.Add(new RootParameter1(new RootConstants(0, 0, (uint)Marshal.SizeOf<Shaders.Data.{typeLookup[constant.Type.Name]}>() / 4), ShaderVisibility.All));";
         }
     }
 }

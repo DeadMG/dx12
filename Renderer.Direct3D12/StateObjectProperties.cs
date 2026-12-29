@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using Util;
+using Vortice.Direct3D12;
 
 namespace Renderer.Direct3D12
 {
@@ -8,11 +9,11 @@ namespace Renderer.Direct3D12
     {
         private readonly DisposeTracker disposeTracker = new DisposeTracker();
         private readonly Dictionary<string, byte[]> shaderIdCache = new Dictionary<string, byte[]>();
-        private readonly Vortice.Direct3D12.ID3D12StateObjectProperties properties;
+        private readonly ID3D12StateObjectProperties properties;
 
-        public StateObjectProperties(Vortice.Direct3D12.ID3D12StateObject obj)
+        public StateObjectProperties(ID3D12StateObject obj)
         {
-            properties = disposeTracker.Track(obj.QueryInterface<Vortice.Direct3D12.ID3D12StateObjectProperties>());
+            properties = disposeTracker.Track(obj.QueryInterface<ID3D12StateObjectProperties>());
         }
 
         public unsafe byte[] Get(string exportName)

@@ -2,15 +2,16 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Util;
+using Vortice.Direct3D12;
 
 namespace Renderer.Direct3D12
 {
     internal class FenceWait
     {
-        private readonly Vortice.Direct3D12.ID3D12Fence fence;
+        private readonly ID3D12Fence fence;
         private readonly ulong waitValue;
 
-        public FenceWait(Vortice.Direct3D12.ID3D12Fence fence, ulong waitValue)
+        public FenceWait(ID3D12Fence fence, ulong waitValue)
         {
             this.fence = fence;
             this.waitValue = waitValue;

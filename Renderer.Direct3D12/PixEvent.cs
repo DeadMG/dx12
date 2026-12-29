@@ -13,9 +13,9 @@ namespace Renderer.Direct3D12
     {
         private const ulong colour = 0xFF0078D4;
 
-        private readonly Vortice.Direct3D12.ID3D12GraphicsCommandList commandList;
+        private readonly ID3D12GraphicsCommandList commandList;
 
-        public PixEvent(Vortice.Direct3D12.ID3D12GraphicsCommandList commandList, string name)
+        public PixEvent(ID3D12GraphicsCommandList commandList, string name)
         {
             this.commandList = commandList;
             PIXBeginEventOnCommandList(commandList.NativePointer, colour, name);

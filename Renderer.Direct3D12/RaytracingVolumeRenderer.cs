@@ -7,6 +7,7 @@ using Renderer.Scene.Operations;
 using Simulation;
 using Simulation.Physics;
 using Util;
+using Vortice.Direct3D12;
 
 namespace Renderer.Direct3D12
 {
@@ -15,8 +16,8 @@ namespace Renderer.Direct3D12
         private readonly DisposeTracker disposeTracker = new DisposeTracker();
         private const int maxRays = 3;
 
-        private readonly Vortice.Direct3D12.ID3D12RootSignature emptyGlobalSignature;
-        private readonly Vortice.Direct3D12.ID3D12StateObject state;
+        private readonly ID3D12RootSignature emptyGlobalSignature;
+        private readonly ID3D12StateObject state;
         private readonly StateObjectProperties stateObjectProperties;
 
         private readonly Shaders.Raytrace.Hit.ObjectRadiance objectRadiance;
@@ -24,13 +25,13 @@ namespace Renderer.Direct3D12
         private readonly Shaders.Raytrace.Miss.RadianceMiss radianceMiss;
 
         private readonly Shaders.ObjectStep objectStep;
-        private readonly Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList;
+        private readonly ID3D12GraphicsCommandList commandList;
         private readonly MapResourceCache mapResourceCache;
 
         private int frameCount = 0;
         private RaytraceOperation? lastOperation;
 
-        public RaytracingVolumeRenderer(Vortice.Direct3D12.ID3D12Device10 device, Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList, MeshResourceCache meshResourceCache, MapResourceCache mapResourceCache)
+        public RaytracingVolumeRenderer(ID3D12Device device, ID3D12GraphicsCommandList commandList, MeshResourceCache meshResourceCache, MapResourceCache mapResourceCache)
         {
             this.commandList = commandList;
             this.mapResourceCache = mapResourceCache;
@@ -41,18 +42,18 @@ namespace Renderer.Direct3D12
 
             objectStep = disposeTracker.Track(new Shaders.ObjectStep(meshResourceCache, maxRays, objectRadiance));
 
-            emptyGlobalSignature = disposeTracker.Track(device.CreateRootSignature(new Vortice.Direct3D12.RootSignatureDescription1(Vortice.Direct3D12.RootSignatureFlags.ConstantBufferViewShaderResourceViewUnorderedAccessViewHeapDirectlyIndexed))).Name("Empty global signature");
+            emptyGlobalSignature = disposeTracker.Track(device.CreateRootSignature(new RootSignatureDescription1(RootSignatureFlags.ConstantBufferViewShaderResourceViewUnorderedAccessViewHeapDirectlyIndexed))).Name("Empty global signature");
 
-            var shaderConfigSubobject = new Vortice.Direct3D12.StateSubObject(new Vortice.Direct3D12.RaytracingShaderConfig { MaxAttributeSizeInBytes = 8, MaxPayloadSizeInBytes = 8 });
-            var globalSignatureSubobject = new Vortice.Direct3D12.StateSubObject(new Vortice.Direct3D12.GlobalRootSignature(emptyGlobalSignature));
+            var shaderConfigSubobject = new StateSubObject(new RaytracingShaderConfig { MaxAttributeSizeInBytes = 8, MaxPayloadSizeInBytes = 8 });
+            var globalSignatureSubobject = new StateSubObject(new GlobalRootSignature(emptyGlobalSignature));
 
-            Vortice.Direct3D12.StateSubObject[] fixedSubobjects = [
+            StateSubObject[] fixedSubobjects = [
                 globalSignatureSubobject,
                 shaderConfigSubobject,
-                new Vortice.Direct3D12.StateSubObject(new Vortice.Direct3D12.RaytracingPipelineConfig(maxRays))
+                new StateSubObject(new RaytracingPipelineConfig(maxRays))
             ];
 
-            state = disposeTracker.Track(device.CreateStateObject(new Vortice.Direct3D12.StateObjectDescription(Vortice.Direct3D12.StateObjectType.RaytracingPipeline,
+            state = disposeTracker.Track(device.CreateStateObject(new StateObjectDescription(StateObjectType.RaytracingPipeline,
                 RaytracingShaders.SelectMany(s => s.CreateStateObjects())
                     .Concat(fixedSubobjects)
                     .Concat(objectStep.CreateStateObjects())
@@ -168,14 +169,14 @@ namespace Renderer.Direct3D12
             shaderTable.AddMiss(radianceMiss.Export, parameters.GetBytes());
         }
 
-        private BufferView CreateTLAS(FrameResources frameResources, Vortice.Direct3D12.RaytracingInstanceDescription[] descriptions)
+        private BufferView CreateTLAS(FrameResources frameResources, RaytracingInstanceDescription[] descriptions)
         {
-            return frameResources.BuildAS(frameResources.FrameTLASPool, new Vortice.Direct3D12.BuildRaytracingAccelerationStructureInputs
+            return frameResources.BuildAS(frameResources.FrameTLASPool, new BuildRaytracingAccelerationStructureInputs
             {
                 DescriptorsCount = (uint)descriptions.Length,
-                Flags = Vortice.Direct3D12.RaytracingAccelerationStructureBuildFlags.PreferFastTrace,
-                Layout = Vortice.Direct3D12.ElementsLayout.Array,
-                Type = Vortice.Direct3D12.RaytracingAccelerationStructureType.TopLevel,
+                Flags = RaytracingAccelerationStructureBuildFlags.PreferFastTrace,
+                Layout = ElementsLayout.Array,
+                Type = RaytracingAccelerationStructureType.TopLevel,
                 InstanceDescriptions = frameResources.TransferToUnorderedAccess(descriptions).GPUVirtualAddress,
             });
         }

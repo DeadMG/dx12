@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Util;
+using Vortice.Direct3D12;
 
 namespace Renderer.Direct3D12
 {
@@ -13,13 +14,13 @@ namespace Renderer.Direct3D12
         private readonly object queueLock = new object();
         private ulong fenceValue = 0;
 
-        private readonly Vortice.Direct3D12.ID3D12Fence fence;
-        private readonly Vortice.Direct3D12.ID3D12CommandQueue directQueue;
-        private readonly Vortice.Direct3D12.ID3D12Device10 device;
-        private readonly Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList;
+        private readonly ID3D12Fence fence;
+        private readonly ID3D12CommandQueue directQueue;
+        private readonly ID3D12Device device;
+        private readonly ID3D12GraphicsCommandList commandList;
         private readonly ReadonlyPool readonlyPool;
 
-        public FrameTracker(int framesInFlight, Vortice.Direct3D12.ID3D12CommandQueue directQueue, Vortice.Direct3D12.ID3D12Fence fence, Vortice.Direct3D12.ID3D12Device10 device, Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList, ReadonlyPool readonlyPool)
+        public FrameTracker(int framesInFlight, ID3D12CommandQueue directQueue, ID3D12Fence fence, ID3D12Device device, ID3D12GraphicsCommandList commandList, ReadonlyPool readonlyPool)
         {
             this.fence = fence;
             this.directQueue = directQueue;

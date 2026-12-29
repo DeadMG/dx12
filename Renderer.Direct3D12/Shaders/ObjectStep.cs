@@ -6,6 +6,8 @@ using Simulation;
 using System.Numerics;
 using System.Security.Cryptography;
 using Util;
+using Vortice;
+using Vortice.Direct3D12;
 
 namespace Renderer.Direct3D12.Shaders
 {
@@ -27,12 +29,12 @@ namespace Renderer.Direct3D12.Shaders
             this.rng = disposeTracker.Track(RandomNumberGenerator.Create());
         }
 
-        public Vortice.Direct3D12.StateSubObject[] CreateStateObjects()
+        public StateSubObject[] CreateStateObjects()
         {
             return [
-                new Vortice.Direct3D12.StateSubObject(new Vortice.Direct3D12.HitGroupDescription
+                new StateSubObject(new HitGroupDescription
                 {
-                    Type = Vortice.Direct3D12.HitGroupType.Triangles,
+                    Type = HitGroupType.Triangles,
                     HitGroupExport = objectHitGroup,
                     ClosestHitShaderImport = objectRadiance.Export,
                 })
@@ -44,7 +46,7 @@ namespace Renderer.Direct3D12.Shaders
             disposeTracker.Dispose();
         }
 
-        public IEnumerable<Vortice.Direct3D12.RaytracingInstanceDescription> PrepareRaytracing(Camera camera, Volume volume, Camera previousCamera, Volume previousVolume, uint tlasIndex, FrameResources resources, ShaderBindingTable table, RaytraceOutputs outputs)
+        public IEnumerable<RaytracingInstanceDescription> PrepareRaytracing(Camera camera, Volume volume, Camera previousCamera, Volume previousVolume, uint tlasIndex, FrameResources resources, ShaderBindingTable table, RaytraceOutputs outputs)
         {
             var lights = volume.Units.Select(u => LightSource(u.Blueprint.Mesh, u.WorldMatrix, resources))
                 .Concat(volume.Map.Objects.Select(o => LightSource(o.Geometry, o.WorldMatrix, resources)))
@@ -73,14 +75,14 @@ namespace Renderer.Direct3D12.Shaders
 
             return unitInstances
                 .Concat(predefined)
-                .Select(i => new Vortice.Direct3D12.RaytracingInstanceDescription
+                .Select(i => new RaytracingInstanceDescription
                 {
                     AccelerationStructure = i.BLAS.GPUVirtualAddress,
-                    InstanceID = new Vortice.UInt24(0),
-                    Flags = Vortice.Direct3D12.RaytracingInstanceFlags.ForceOpaque,
+                    InstanceID = new UInt24(0),
+                    Flags = RaytracingInstanceFlags.ForceOpaque,
                     Transform = i.Transform.AsAffine(),
                     InstanceMask = 0xFF,
-                    InstanceContributionToHitGroupIndex = new Vortice.UInt24((uint)i.HitGroup)
+                    InstanceContributionToHitGroupIndex = new UInt24((uint)i.HitGroup)
                 });
         }
 

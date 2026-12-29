@@ -14,32 +14,33 @@ namespace Renderer.Direct3D12.Shaders.Emit
             return $@"using System.Collections.Generic;
 using Util;
 using System.Runtime.InteropServices;
+using Vortice.Direct3D12;
 
 namespace Renderer.Direct3D12.{path} 
 {{
     internal class {result.PrimaryName.ToIdentifier()} : ILibrary 
     {{
         private readonly DisposeTracker disposeTracker = new DisposeTracker();
-        private readonly Vortice.Direct3D12.ID3D12RootSignature signature;
+        private readonly ID3D12RootSignature signature;
 
-        public {result.PrimaryName}(Vortice.Direct3D12.ID3D12Device10 device) 
+        public {result.PrimaryName}(ID3D12Device device) 
         {{
-            var parameters = new List<Vortice.Direct3D12.RootParameter1>();
+            var parameters = new List<RootParameter1>();
             {ConstantParameter(constant, typeLookup)}
 
-            var flags = Vortice.Direct3D12.RootSignatureFlags.LocalRootSignature;
-            signature = disposeTracker.Track(device.CreateRootSignature(new Vortice.Direct3D12.RootSignatureDescription1(flags, parameters.ToArray()))).Name(""{path}.{result.PrimaryName} signature"");
+            var flags = RootSignatureFlags.LocalRootSignature;
+            signature = disposeTracker.Track(device.CreateRootSignature(new RootSignatureDescription1(flags, parameters.ToArray()))).Name(""{path}.{result.PrimaryName} signature"");
         }}
 
-        public Vortice.Direct3D12.StateSubObject[] CreateStateObjects()
+        public StateSubObject[] CreateStateObjects()
         {{
-            var signatureSubobject = new Vortice.Direct3D12.StateSubObject(new Vortice.Direct3D12.LocalRootSignature(signature));
+            var signatureSubobject = new StateSubObject(new LocalRootSignature(signature));
 
             return [
-                new Vortice.Direct3D12.StateSubObject(new Vortice.Direct3D12.DxilLibraryDescription(dxil,
-                     new Vortice.Direct3D12.ExportDescription(""{result.PrimaryName}""))),
+                new StateSubObject(new DxilLibraryDescription(dxil,
+                     new ExportDescription(""{result.PrimaryName}""))),
                 signatureSubobject,
-                new Vortice.Direct3D12.StateSubObject(new Vortice.Direct3D12.SubObjectToExportsAssociation(signatureSubobject, ""{result.PrimaryName}"")),
+                new StateSubObject(new SubObjectToExportsAssociation(signatureSubobject, ""{result.PrimaryName}"")),
             ];
         }}
 
@@ -58,7 +59,7 @@ namespace Renderer.Direct3D12.{path}
         private string ConstantParameter(BoundInput? constant, Dictionary<string, string> typeLookup)
         {
             if (constant == null) return "// no constant parameter";
-            return $"parameters.Add(new Vortice.Direct3D12.RootParameter1(new Vortice.Direct3D12.RootConstants(0, 0, (uint)Marshal.SizeOf<Shaders.Data.{typeLookup[constant.Type!.Name]}>() / 4), Vortice.Direct3D12.ShaderVisibility.All));";
+            return $"parameters.Add(new RootParameter1(new RootConstants(0, 0, (uint)Marshal.SizeOf<Shaders.Data.{typeLookup[constant.Type!.Name]}>() / 4), ShaderVisibility.All));";
         }
     }
 }

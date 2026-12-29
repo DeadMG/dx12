@@ -3,19 +3,22 @@ using System.IO;
 using System.Linq;
 using System;
 using System.Text.RegularExpressions;
+using Vortice.Direct3D;
+using Vortice.Direct3D12.Shader;
+using Vortice.Dxc;
 
 namespace Renderer.Direct3D12.Shaders
 {
     internal class Generator
     {
         private const string model = "6_6";
-        private readonly Vortice.Dxc.IDxcCompiler3 compiler;
-        private readonly Vortice.Dxc.IDxcUtils utils;
+        private readonly IDxcCompiler compiler;
+        private readonly IDxcUtils utils;
 
         public Generator()
         {
-            compiler = Vortice.Dxc.Dxc.CreateDxcCompiler<Vortice.Dxc.IDxcCompiler3>();
-            utils = Vortice.Dxc.Dxc.CreateDxcUtils();
+            compiler = Dxc.CreateDxcCompiler<IDxcCompiler>();
+            utils = Dxc.CreateDxcUtils();
         }
 
         public IEnumerable<CompilationResult> TryLoad(string filename)
@@ -84,8 +87,8 @@ void ClosestHit(inout RadiancePayload payload, TriangleAttributes attrib) {{
                     throw new InvalidOperationException(result.GetErrors());
                 }
 
-                using (var output = result.GetOutput(Vortice.Dxc.DxcOutKind.Reflection))
-                using (var reflection = utils.CreateReflection<Vortice.Direct3D12.Shader.ID3D12ShaderReflection>(output))
+                using (var output = result.GetOutput(DxcOutKind.Reflection))
+                using (var reflection = utils.CreateReflection<ID3D12ShaderReflection>(output))
                 {
                     return new CompilationResult
                     {
@@ -113,8 +116,8 @@ void ClosestHit(inout RadiancePayload payload, TriangleAttributes attrib) {{
                     throw new InvalidOperationException(result.GetErrors());
                 }
 
-                using (var output = result.GetOutput(Vortice.Dxc.DxcOutKind.Reflection))
-                using (var reflection = utils.CreateReflection<Vortice.Direct3D12.Shader.ID3D12LibraryReflection>(output))
+                using (var output = result.GetOutput(DxcOutKind.Reflection))
+                using (var reflection = utils.CreateReflection<ID3D12LibraryReflection>(output))
                 {
                     var functions = URange(0, reflection.Description.FunctionCount).Select(x => reflection.GetFunctionByIndex((int)x)).Where(s => !s.Description.Name.StartsWith("_GLOBAL")).ToArray();
                     if (functions.Length != 1) throw new InvalidOperationException($"Found {reflection.Description.FunctionCount} entry points in {filename}: {string.Join(", ", functions.Select(s => s.Description.Name))}");
@@ -137,9 +140,9 @@ void ClosestHit(inout RadiancePayload payload, TriangleAttributes attrib) {{
             return new Regex("\\w+").Matches(name)[0].Value;
         }
 
-        private BoundInput Map(IReflectionContext context, Vortice.Direct3D12.Shader.InputBindingDescription desc)
+        private BoundInput Map(IReflectionContext context, InputBindingDescription desc)
         {
-            if (desc.Type == Vortice.Direct3D.ShaderInputType.ConstantBuffer)
+            if (desc.Type == ShaderInputType.ConstantBuffer)
             {
                 var variable = context.GetVariableByName(desc.Name);
                 return new BoundInput
@@ -153,7 +156,7 @@ void ClosestHit(inout RadiancePayload payload, TriangleAttributes attrib) {{
                 };
             }
 
-            if (desc.Type == Vortice.Direct3D.ShaderInputType.Structured)
+            if (desc.Type == ShaderInputType.Structured)
             {
                 var buffer = context.GetConstantBufferByName(desc.Name);
                 var variable = buffer.GetVariableByIndex(0);
@@ -168,7 +171,7 @@ void ClosestHit(inout RadiancePayload payload, TriangleAttributes attrib) {{
                 };
             }
 
-            if (desc.Type == Vortice.Direct3D.ShaderInputType.Rtaccelerationstructure)
+            if (desc.Type == ShaderInputType.Rtaccelerationstructure)
             {
                 return new BoundInput
                 {
@@ -181,7 +184,7 @@ void ClosestHit(inout RadiancePayload payload, TriangleAttributes attrib) {{
                 };
             }
 
-            if (desc.Type == Vortice.Direct3D.ShaderInputType.UnorderedAccessViewRWTyped)
+            if (desc.Type == ShaderInputType.UnorderedAccessViewRWTyped)
             {
                 return new BoundInput
                 {
@@ -194,7 +197,7 @@ void ClosestHit(inout RadiancePayload payload, TriangleAttributes attrib) {{
                 };
             }
 
-            if (desc.Type == Vortice.Direct3D.ShaderInputType.Texture)
+            if (desc.Type == ShaderInputType.Texture)
             {
                 return new BoundInput
                 {
@@ -210,23 +213,23 @@ void ClosestHit(inout RadiancePayload payload, TriangleAttributes attrib) {{
             throw new InvalidOperationException();
         }
 
-        private IHlslType Map(Vortice.Direct3D12.Shader.ID3D12ShaderReflectionType type, uint? size)
+        private IHlslType Map(ID3D12ShaderReflectionType type, uint? size)
         {
             var name = type.Description.Name;
 
-            if (type.Description.Class == Vortice.Direct3D.ShaderVariableClass.Scalar && type.Description.Type == Vortice.Direct3D.ShaderVariableType.UInt) return PrimitiveHlslType.Uint;
-            if (type.Description.Class == Vortice.Direct3D.ShaderVariableClass.Scalar && type.Description.Type == Vortice.Direct3D.ShaderVariableType.Float) return PrimitiveHlslType.Float;
-            if (type.Description.Class == Vortice.Direct3D.ShaderVariableClass.Scalar && type.Description.Type == Vortice.Direct3D.ShaderVariableType.Int) return PrimitiveHlslType.Int;
-            if (type.Description.Class == Vortice.Direct3D.ShaderVariableClass.Scalar && type.Description.Type == Vortice.Direct3D.ShaderVariableType.Bool) return PrimitiveHlslType.Bool;
-            if (type.Description.Class == Vortice.Direct3D.ShaderVariableClass.Scalar && type.Description.Type == Vortice.Direct3D.ShaderVariableType.Float16) return PrimitiveHlslType.Half;
-            if (type.Description.Class == Vortice.Direct3D.ShaderVariableClass.Scalar && type.Description.Type == Vortice.Direct3D.ShaderVariableType.Void) return PrimitiveHlslType.Uint;
-            if (type.Description.Class == Vortice.Direct3D.ShaderVariableClass.Scalar && type.Description.Type == Vortice.Direct3D.ShaderVariableType.UInt16) return PrimitiveHlslType.Ushort;
+            if (type.Description.Class == ShaderVariableClass.Scalar && type.Description.Type == ShaderVariableType.UInt) return PrimitiveHlslType.Uint;
+            if (type.Description.Class == ShaderVariableClass.Scalar && type.Description.Type == ShaderVariableType.Float) return PrimitiveHlslType.Float;
+            if (type.Description.Class == ShaderVariableClass.Scalar && type.Description.Type == ShaderVariableType.Int) return PrimitiveHlslType.Int;
+            if (type.Description.Class == ShaderVariableClass.Scalar && type.Description.Type == ShaderVariableType.Bool) return PrimitiveHlslType.Bool;
+            if (type.Description.Class == ShaderVariableClass.Scalar && type.Description.Type == ShaderVariableType.Float16) return PrimitiveHlslType.Half;
+            if (type.Description.Class == ShaderVariableClass.Scalar && type.Description.Type == ShaderVariableType.Void) return PrimitiveHlslType.Uint;
+            if (type.Description.Class == ShaderVariableClass.Scalar && type.Description.Type == ShaderVariableType.UInt16) return PrimitiveHlslType.Ushort;
 
-            if (type.Description.Class == Vortice.Direct3D.ShaderVariableClass.MatrixColumns && type.Description.Type == Vortice.Direct3D.ShaderVariableType.Float)
+            if (type.Description.Class == ShaderVariableClass.MatrixColumns && type.Description.Type == ShaderVariableType.Float)
             {
                 return new MatrixHlslType { Columns = type.Description.ColumnCount, Rows = type.Description.RowCount, Underlying = PrimitiveHlslType.Float };
             }
-            if (type.Description.Class == Vortice.Direct3D.ShaderVariableClass.Vector && type.Description.Type == Vortice.Direct3D.ShaderVariableType.Float)
+            if (type.Description.Class == ShaderVariableClass.Vector && type.Description.Type == ShaderVariableType.Float)
             {
                 return new VectorHlslType
                 {
@@ -234,7 +237,7 @@ void ClosestHit(inout RadiancePayload payload, TriangleAttributes attrib) {{
                     Elements = type.Description.ColumnCount
                 };
             }
-            if (type.Description.Class == Vortice.Direct3D.ShaderVariableClass.Vector && type.Description.Type == Vortice.Direct3D.ShaderVariableType.Float16)
+            if (type.Description.Class == ShaderVariableClass.Vector && type.Description.Type == ShaderVariableType.Float16)
             {
                 return new VectorHlslType
                 {
@@ -243,7 +246,7 @@ void ClosestHit(inout RadiancePayload payload, TriangleAttributes attrib) {{
                 };
             }
 
-            if (type.Description.Class == Vortice.Direct3D.ShaderVariableClass.Struct)
+            if (type.Description.Class == ShaderVariableClass.Struct)
             {
                 return new StructHlslType
                 {
@@ -263,7 +266,7 @@ void ClosestHit(inout RadiancePayload payload, TriangleAttributes attrib) {{
             throw new InvalidOperationException($"Could not load type {type.Description.Name}");
         }
 
-        private uint MemberSize(Vortice.Direct3D12.Shader.ID3D12ShaderReflectionType type, uint parentSize, uint memberIndex)
+        private uint MemberSize(ID3D12ShaderReflectionType type, uint parentSize, uint memberIndex)
         {
             if (type.Description.MemberCount == memberIndex + 1)
             {
@@ -294,37 +297,37 @@ void ClosestHit(inout RadiancePayload payload, TriangleAttributes attrib) {{
 
         private interface IReflectionContext
         {
-            Vortice.Direct3D12.Shader.ID3D12ShaderReflectionVariable GetVariableByName(string name);
-            Vortice.Direct3D12.Shader.ID3D12ShaderReflectionConstantBuffer GetConstantBufferByName(string name);
+            ID3D12ShaderReflectionVariable GetVariableByName(string name);
+            ID3D12ShaderReflectionConstantBuffer GetConstantBufferByName(string name);
         }
 
         private class ShaderReflectionContext : IReflectionContext
         {
-            private readonly Vortice.Direct3D12.Shader.ID3D12ShaderReflection shader;
+            private readonly ID3D12ShaderReflection shader;
 
-            public ShaderReflectionContext(Vortice.Direct3D12.Shader.ID3D12ShaderReflection shader)
+            public ShaderReflectionContext(ID3D12ShaderReflection shader)
             {
                 this.shader = shader;
             }
 
-            public Vortice.Direct3D12.Shader.ID3D12ShaderReflectionConstantBuffer GetConstantBufferByName(string name)
+            public ID3D12ShaderReflectionConstantBuffer GetConstantBufferByName(string name)
                 => shader.GetConstantBufferByName(name);
-            public Vortice.Direct3D12.Shader.ID3D12ShaderReflectionVariable GetVariableByName(string name)
+            public ID3D12ShaderReflectionVariable GetVariableByName(string name)
                 => shader.GetVariableByName(name);
         }
 
         private class FunctionReflectionContext : IReflectionContext
         {
-            private readonly Vortice.Direct3D12.Shader.ID3D12FunctionReflection func;
+            private readonly ID3D12FunctionReflection func;
 
-            public FunctionReflectionContext(Vortice.Direct3D12.Shader.ID3D12FunctionReflection func)
+            public FunctionReflectionContext(ID3D12FunctionReflection func)
             {
                 this.func = func;
             }
 
-            public Vortice.Direct3D12.Shader.ID3D12ShaderReflectionConstantBuffer GetConstantBufferByName(string name)
+            public ID3D12ShaderReflectionConstantBuffer GetConstantBufferByName(string name)
                 => func.GetConstantBufferByName(name);
-            public Vortice.Direct3D12.Shader.ID3D12ShaderReflectionVariable GetVariableByName(string name)
+            public ID3D12ShaderReflectionVariable GetVariableByName(string name)
                 => func.GetVariableByName(name);
         }
     }
