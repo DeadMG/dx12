@@ -1,5 +1,8 @@
 ﻿using Renderer.Direct3D12.Shaders.Data;
 using Renderer.FrameGraph.Definitions.Operations;
+using Vortice.Direct3D;
+using Vortice.Direct3D12;
+using Vortice.DXGI;
 
 namespace Renderer.Direct3D12.Graph
 {
@@ -7,9 +10,9 @@ namespace Renderer.Direct3D12.Graph
     {
         private readonly TonemapOperation tonemap;
         private readonly Shaders.Rasteriser.Tonemap.RasterPixel pixelShader;
-        private readonly Vortice.Direct3D12.ID3D12PipelineState pipelineState;
+        private readonly ID3D12PipelineState pipelineState;
 
-        public TonemapExecutor(TonemapOperation tonemap, Shaders.Rasteriser.Tonemap.RasterPixel pixelShader, Vortice.Direct3D12.ID3D12PipelineState pipelineState)
+        public TonemapExecutor(TonemapOperation tonemap, Shaders.Rasteriser.Tonemap.RasterPixel pixelShader, ID3D12PipelineState pipelineState)
         {
             this.tonemap = tonemap;
             this.pixelShader = pixelShader;
@@ -25,7 +28,7 @@ namespace Renderer.Direct3D12.Graph
             commandList.SetDescriptorHeaps(context.Resources.HeapAccumulator.GetHeaps());
 
             commandList.SetPipelineState(pipelineState);
-            commandList.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
+            commandList.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
 
             commandList.SetGraphicsRootSignature(pixelShader.RootSignature);
             commandList.SetGraphicsRoot32BitConstants(0, [new TonemapRootParameters {
@@ -38,9 +41,9 @@ namespace Renderer.Direct3D12.Graph
 
             commandList.OMSetRenderTargets(context.Resources.HeapAccumulator.AddRenderTargetView(
                 context.GraphResourceMapping[tonemap.Destination], 
-                new Vortice.Direct3D12.RenderTargetViewDescription { 
-                    ViewDimension = Vortice.Direct3D12.RenderTargetViewDimension.Texture2D,
-                    Format = Vortice.DXGI.Format.R8G8B8A8_UNorm_SRgb
+                new RenderTargetViewDescription { 
+                    ViewDimension = RenderTargetViewDimension.Texture2D,
+                    Format = Format.R8G8B8A8_UNorm_SRgb
                 }));
 
             commandList.DrawInstanced(3, 2, 0, 0);

@@ -5,6 +5,8 @@ using Data.Mesh;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Util;
+using Vortice.Direct3D12;
+using Vortice.DXGI;
 
 namespace Renderer.Direct3D12
 {
@@ -14,7 +16,7 @@ namespace Renderer.Direct3D12
         private readonly Dictionary<Mesh, MeshData> cache = new Dictionary<Mesh, MeshData>();
         private readonly BLASPool blasPool;
 
-        public MeshResourceCache(Vortice.Direct3D12.ID3D12Device10 device)
+        public MeshResourceCache(ID3D12Device device)
         {
             this.blasPool = disposeTracker.Track(new BLASPool(device));
         }
@@ -34,38 +36,38 @@ namespace Renderer.Direct3D12
             // The documentation states that this needs only natural alignment. nVidia actually requires 16 alignment.
             var indexBuffer = frameResources.TransferToUpload(mesh.Triangles.SelectMany(m => m.Vertices).ToArray(), 16);
 
-            var blas = frameResources.BuildAS(blasPool, new Vortice.Direct3D12.BuildRaytracingAccelerationStructureInputs
+            var blas = frameResources.BuildAS(blasPool, new BuildRaytracingAccelerationStructureInputs
             {
                 DescriptorsCount = 1,
                 GeometryDescriptions =
                 [
-                    new Vortice.Direct3D12.RaytracingGeometryDescription
+                    new RaytracingGeometryDescription
                     {
-                        AABBs = new Vortice.Direct3D12.RaytracingGeometryAabbsDescription
+                        AABBs = new RaytracingGeometryAabbsDescription
                         {
                         },
-                        Flags = Vortice.Direct3D12.RaytracingGeometryFlags.Opaque,
-                        Triangles = new Vortice.Direct3D12.RaytracingGeometryTrianglesDescription
+                        Flags = RaytracingGeometryFlags.Opaque,
+                        Triangles = new RaytracingGeometryTrianglesDescription
                         {
                             IndexBuffer = indexBuffer.GPUVirtualAddress,
                             IndexCount = indexBuffer.NumElements,
                             IndexFormat = IndexFormat(mesh.Triangles[0].Vertices[0].GetType()),
-                            VertexBuffer = new Vortice.Direct3D12.GpuVirtualAddressAndStride
+                            VertexBuffer = new GpuVirtualAddressAndStride
                             {
                                 StartAddress = vertexBuffer.GPUVirtualAddress,
                                 StrideInBytes = (uint)Marshal.SizeOf(vertices[0].GetType()),
                             },
                             VertexCount = (uint)mesh.Vertices.Length,
-                            VertexFormat = Vortice.DXGI.Format.R32G32B32_Float,
+                            VertexFormat = Format.R32G32B32_Float,
                             Transform3x4 = 0,
                         },
-                        Type = Vortice.Direct3D12.RaytracingGeometryType.Triangles
+                        Type = RaytracingGeometryType.Triangles
                     }
                 ],
                 InstanceDescriptions = 0,
-                Flags = Vortice.Direct3D12.RaytracingAccelerationStructureBuildFlags.PreferFastTrace,
-                Layout = Vortice.Direct3D12.ElementsLayout.Array,
-                Type = Vortice.Direct3D12.RaytracingAccelerationStructureType.BottomLevel
+                Flags = RaytracingAccelerationStructureBuildFlags.PreferFastTrace,
+                Layout = ElementsLayout.Array,
+                Type = RaytracingAccelerationStructureType.BottomLevel
             });
 
             var data = new MeshData
@@ -100,16 +102,16 @@ namespace Renderer.Direct3D12
             return sizeWeight * (mesh.Materials[triangle.MaterialIndex].EmissionStrength);
         }
 
-        private Vortice.DXGI.Format IndexFormat(Type type)
+        private Format IndexFormat(Type type)
         {
             if (type == typeof(short) || type == typeof(ushort))
             {
-                return Vortice.DXGI.Format.R16_UInt;
+                return Format.R16_UInt;
             }
 
             if (type == typeof(int) || type == typeof(uint))
             {
-                return Vortice.DXGI.Format.R32_UInt;
+                return Format.R32_UInt;
             }
 
             throw new InvalidOperationException();

@@ -9,7 +9,9 @@ using Streamline.Native.Features;
 using System;
 using System.Diagnostics;
 using System.Numerics;
+using Vortice.Direct3D12;
 using Boolean = Streamline.Native.Boolean;
+using Feature = Streamline.Native.Feature;
 
 namespace Renderer.Direct3D12
 {
@@ -38,7 +40,7 @@ namespace Renderer.Direct3D12
         }
 
         /// <summary>Returns null if the device doesn't support Ray Reconstruction. The debug output says why.</summary>
-        public static RayReconstruction? TryCreate(Vortice.Direct3D12.ID3D12Device device, UpscalingMode upscaling)
+        public static RayReconstruction? TryCreate(ID3D12Device device, UpscalingMode upscaling)
         {
             StreamlineSession session;
 
@@ -114,11 +116,11 @@ namespace Renderer.Direct3D12
         /// Wraps the swap chain so that Streamline sees each present, which it needs to free its per-frame resources.
         /// The wrapper has its own reference, so dispose both.
         /// </summary>
-        public Vortice.DXGI.IDXGISwapChain3 UpgradeSwapChain(Vortice.DXGI.IDXGISwapChain3 swapChain)
+        public IDXGISwapChain UpgradeSwapChain(IDXGISwapChain swapChain)
         {
             var pointer = (void*)swapChain.NativePointer;
             SL.slUpgradeInterface(&pointer).ThrowIfFailed(nameof(SL.slUpgradeInterface));
-            return new Vortice.DXGI.IDXGISwapChain3((IntPtr)pointer);
+            return new IDXGISwapChain((IntPtr)pointer);
         }
 
         /// <summary>
@@ -220,7 +222,7 @@ namespace Renderer.Direct3D12
                 var native = (void*)context.GraphResourceMapping[buffers[i].Resource].NativePointer;
 
                 // Streamline uses legacy barriers, which may only follow enhanced ones from the common state.
-                resources[i] = new Resource(ResourceType.eTex2d, native, (uint)Vortice.Direct3D12.ResourceStates.Common);
+                resources[i] = new Resource(ResourceType.eTex2d, native, (uint)ResourceStates.Common);
                 tags[i] = new ResourceTag(&resources[i], buffers[i].Type, ResourceLifecycle.eValidUntilEvaluate);
             }
 

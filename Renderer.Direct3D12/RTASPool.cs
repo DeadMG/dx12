@@ -1,8 +1,10 @@
-﻿namespace Renderer.Direct3D12
+﻿using Vortice.Direct3D12;
+
+namespace Renderer.Direct3D12
 {
     internal class RTASPool : BufferPool
     {
-        public RTASPool(Vortice.Direct3D12.ID3D12Device10 device, uint bufferSize, string name) : base(device, bufferSize, Vortice.Direct3D12.HeapType.Default, Vortice.Direct3D12.ResourceFlags.RaytracingAccelerationStructure, name)
+        public RTASPool(ID3D12Device device, uint bufferSize, string name) : base(device, bufferSize, HeapType.Default, ResourceFlags.RaytracingAccelerationStructure, name)
         {
         }
 

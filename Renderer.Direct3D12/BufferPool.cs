@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using Vortice.Direct3D12;
 
 namespace Renderer.Direct3D12
 {
@@ -9,13 +10,13 @@ namespace Renderer.Direct3D12
         private readonly HashSet<HeapBuffer> heapBuffers = new HashSet<HeapBuffer>();
         private readonly object syncObject = new object();
 
-        private readonly Vortice.Direct3D12.ID3D12Device10 device;
-        private readonly Vortice.Direct3D12.HeapType heapType;
-        private readonly Vortice.Direct3D12.ResourceFlags flags;
+        private readonly ID3D12Device device;
+        private readonly HeapType heapType;
+        private readonly ResourceFlags flags;
         private readonly uint bufferSize;
         private readonly string name;
 
-        public BufferPool(Vortice.Direct3D12.ID3D12Device10 device, uint bufferSize, Vortice.Direct3D12.HeapType heapType, Vortice.Direct3D12.ResourceFlags flags, string name)
+        public BufferPool(ID3D12Device device, uint bufferSize, HeapType heapType, ResourceFlags flags, string name)
         {
             this.device = device;
             this.bufferSize = bufferSize;
@@ -55,12 +56,12 @@ namespace Renderer.Direct3D12
                     }
                 }
 
-                var desc = Vortice.Direct3D12.ResourceDescription1.Buffer(new Vortice.Direct3D12.ResourceAllocationInfo(Math.Max(totalSize, bufferSize), 65536), flags);
-                var resource = device.CreateCommittedResource3<Vortice.Direct3D12.ID3D12Resource>(
-                    new Vortice.Direct3D12.HeapProperties(heapType),
-                    Vortice.Direct3D12.HeapFlags.None,
+                var desc = ResourceDescription1.Buffer(new ResourceAllocationInfo(Math.Max(totalSize, bufferSize), 65536), flags);
+                var resource = device.CreateCommittedResource3<ID3D12Resource>(
+                    new HeapProperties(heapType),
+                    HeapFlags.None,
                     desc,
-                    Vortice.Direct3D12.BarrierLayout.Undefined,
+                    BarrierLayout.Undefined,
                     null,
                     null,
                     null).Name($"Pool {name} buffer {heapBuffers.Count}");
@@ -105,22 +106,22 @@ namespace Renderer.Direct3D12
 
         private class HeapBuffer
         {
-            public required Vortice.Direct3D12.ID3D12Resource Resource { get; init; }
+            public required ID3D12Resource Resource { get; init; }
             public uint CurrentUsage = 0;
         }
     }
 
     class ReadonlyPool : BufferPool
     {
-        public ReadonlyPool(Vortice.Direct3D12.ID3D12Device10 device)
-            : base(device, 10 * 1024 * 1024, Vortice.Direct3D12.HeapType.Default, Vortice.Direct3D12.ResourceFlags.None, "Permanent readonly")
+        public ReadonlyPool(ID3D12Device device)
+            : base(device, 10 * 1024 * 1024, HeapType.Default, ResourceFlags.None, "Permanent readonly")
         {
         }
     }
 
     class BLASPool : RTASPool
     {
-        public BLASPool(Vortice.Direct3D12.ID3D12Device10 device)
+        public BLASPool(ID3D12Device device)
             : base(device, 10 * 1024 * 1024, "Permanent BLAS")
         {
         }

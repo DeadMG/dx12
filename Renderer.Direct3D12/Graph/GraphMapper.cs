@@ -1,44 +1,45 @@
 ﻿using Renderer.FrameGraph.Definitions;
 using System;
 using System.Collections.Generic;
+using Vortice.Direct3D12;
 
 namespace Renderer.Direct3D12.Graph
 {
     internal class GraphMapper
     {
-        public static Vortice.Direct3D12.BarrierLayout MapLayout(ResourceAccessType type)
+        public static BarrierLayout MapLayout(ResourceAccessType type)
         {
             switch (type)
             {
-                case ResourceAccessType.CopySource: return Vortice.Direct3D12.BarrierLayout.CopySource;
-                case ResourceAccessType.CopyDestination: return Vortice.Direct3D12.BarrierLayout.CopyDestination;
-                case ResourceAccessType.Present: return Vortice.Direct3D12.BarrierLayout.Present;
-                case ResourceAccessType.RenderTarget: return Vortice.Direct3D12.BarrierLayout.RenderTarget;
-                case ResourceAccessType.UnorderedAccessView: return Vortice.Direct3D12.BarrierLayout.UnorderedAccess;
-                case ResourceAccessType.Common: return Vortice.Direct3D12.BarrierLayout.Common;
-                case ResourceAccessType.None: return Vortice.Direct3D12.BarrierLayout.Undefined;
+                case ResourceAccessType.CopySource: return BarrierLayout.CopySource;
+                case ResourceAccessType.CopyDestination: return BarrierLayout.CopyDestination;
+                case ResourceAccessType.Present: return BarrierLayout.Present;
+                case ResourceAccessType.RenderTarget: return BarrierLayout.RenderTarget;
+                case ResourceAccessType.UnorderedAccessView: return BarrierLayout.UnorderedAccess;
+                case ResourceAccessType.Common: return BarrierLayout.Common;
+                case ResourceAccessType.None: return BarrierLayout.Undefined;
                 default: throw new InvalidOperationException();
             }
         }
 
-        public static Vortice.Direct3D12.BarrierAccess MapAccess(ResourceAccessType type)
+        public static BarrierAccess MapAccess(ResourceAccessType type)
         {
             switch (type)
             {
-                case ResourceAccessType.CopySource: return Vortice.Direct3D12.BarrierAccess.CopySource;
-                case ResourceAccessType.CopyDestination: return Vortice.Direct3D12.BarrierAccess.CopyDestination;
-                case ResourceAccessType.Present: return Vortice.Direct3D12.BarrierAccess.NoAccess;
-                case ResourceAccessType.RenderTarget: return Vortice.Direct3D12.BarrierAccess.RenderTarget;
-                case ResourceAccessType.UnorderedAccessView: return Vortice.Direct3D12.BarrierAccess.UnorderedAccess;
-                case ResourceAccessType.Common: return Vortice.Direct3D12.BarrierAccess.Common;
-                case ResourceAccessType.None: return Vortice.Direct3D12.BarrierAccess.NoAccess;
+                case ResourceAccessType.CopySource: return BarrierAccess.CopySource;
+                case ResourceAccessType.CopyDestination: return BarrierAccess.CopyDestination;
+                case ResourceAccessType.Present: return BarrierAccess.NoAccess;
+                case ResourceAccessType.RenderTarget: return BarrierAccess.RenderTarget;
+                case ResourceAccessType.UnorderedAccessView: return BarrierAccess.UnorderedAccess;
+                case ResourceAccessType.Common: return BarrierAccess.Common;
+                case ResourceAccessType.None: return BarrierAccess.NoAccess;
                 default: throw new InvalidOperationException();
             }
         }
 
-        public static Vortice.Direct3D12.ResourceFlags MapResourceFlags(IEnumerable<ResourceAccessType> types)
+        public static ResourceFlags MapResourceFlags(IEnumerable<ResourceAccessType> types)
         {
-            var flags = Vortice.Direct3D12.ResourceFlags.None;
+            var flags = ResourceFlags.None;
 
             foreach (var type in types)
             {
@@ -48,32 +49,32 @@ namespace Renderer.Direct3D12.Graph
             return flags;
         }
 
-        private static Vortice.Direct3D12.ResourceFlags MapResourceFlags(ResourceAccessType type)
+        private static ResourceFlags MapResourceFlags(ResourceAccessType type)
         {
             switch (type)
             {
-                case ResourceAccessType.RenderTarget: return Vortice.Direct3D12.ResourceFlags.AllowRenderTarget;
-                case ResourceAccessType.UnorderedAccessView: return Vortice.Direct3D12.ResourceFlags.AllowUnorderedAccess;
-                case ResourceAccessType.Common: return Vortice.Direct3D12.ResourceFlags.AllowUnorderedAccess; // DLSS writes its output as a UAV
+                case ResourceAccessType.RenderTarget: return ResourceFlags.AllowRenderTarget;
+                case ResourceAccessType.UnorderedAccessView: return ResourceFlags.AllowUnorderedAccess;
+                case ResourceAccessType.Common: return ResourceFlags.AllowUnorderedAccess; // DLSS writes its output as a UAV
                 case ResourceAccessType.CopySource:
                 case ResourceAccessType.CopyDestination:
                 case ResourceAccessType.Present:
-                case ResourceAccessType.None: return Vortice.Direct3D12.ResourceFlags.None;
+                case ResourceAccessType.None: return ResourceFlags.None;
                 default: throw new InvalidOperationException();
             }
         }
 
-        public static Vortice.Direct3D12.BarrierSync MapSyncType(GraphSyncType syncType)
+        public static BarrierSync MapSyncType(GraphSyncType syncType)
         {
             switch (syncType)
             {
-                case GraphSyncType.Copy: return Vortice.Direct3D12.BarrierSync.Copy;
-                case GraphSyncType.Present: return Vortice.Direct3D12.BarrierSync.None;
-                case GraphSyncType.Raytrace: return Vortice.Direct3D12.BarrierSync.Raytracing;
-                case GraphSyncType.RenderTarget: return Vortice.Direct3D12.BarrierSync.Draw;
-                case GraphSyncType.None: return Vortice.Direct3D12.BarrierSync.None;
-                case GraphSyncType.Compute: return Vortice.Direct3D12.BarrierSync.ComputeShading;
-                case GraphSyncType.All: return Vortice.Direct3D12.BarrierSync.All;
+                case GraphSyncType.Copy: return BarrierSync.Copy;
+                case GraphSyncType.Present: return BarrierSync.None;
+                case GraphSyncType.Raytrace: return BarrierSync.Raytracing;
+                case GraphSyncType.RenderTarget: return BarrierSync.Draw;
+                case GraphSyncType.None: return BarrierSync.None;
+                case GraphSyncType.Compute: return BarrierSync.ComputeShading;
+                case GraphSyncType.All: return BarrierSync.All;
                 default: throw new InvalidOperationException();
             }
         }

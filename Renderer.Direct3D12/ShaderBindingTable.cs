@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Vortice.Direct3D12;
 
 namespace Renderer.Direct3D12
 {
@@ -27,7 +28,7 @@ namespace Renderer.Direct3D12
 
         public void AddMiss(string entry, byte[] data) => miss.Add(new SBTData { Data = data, EntryPoint = entry });
 
-        public Vortice.Direct3D12.DispatchRaysDescription Create(FrameResources frameResources)
+        public DispatchRaysDescription Create(FrameResources frameResources)
         {
             var rayEntrySize = GetEntrySize(rayGeneration);
             var raySize = GetTableSize(rayGeneration);
@@ -74,11 +75,11 @@ namespace Renderer.Direct3D12
 
             var result = frameResources.TransferToUnorderedAccess(data, D3D12_RAYTRACING_SHADER_TABLE_BYTE_ALIGNMENT);
 
-            return new Vortice.Direct3D12.DispatchRaysDescription
+            return new DispatchRaysDescription
             {
-                RayGenerationShaderRecord = new Vortice.Direct3D12.GpuVirtualAddressRange(result.GPUVirtualAddress, raySize),
-                HitGroupTable = new Vortice.Direct3D12.GpuVirtualAddressRangeAndStride(result.GPUVirtualAddress + raySize, hitSize, hitEntrySize),
-                MissShaderTable = new Vortice.Direct3D12.GpuVirtualAddressRangeAndStride(result.GPUVirtualAddress + raySize + hitSize, missSize, missEntrySize)
+                RayGenerationShaderRecord = new GpuVirtualAddressRange(result.GPUVirtualAddress, raySize),
+                HitGroupTable = new GpuVirtualAddressRangeAndStride(result.GPUVirtualAddress + raySize, hitSize, hitEntrySize),
+                MissShaderTable = new GpuVirtualAddressRangeAndStride(result.GPUVirtualAddress + raySize + hitSize, missSize, missEntrySize)
             };
         }
 

@@ -14,6 +14,11 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Util;
+using Vortice.Direct3D;
+using Vortice.Direct3D12;
+using Vortice.Direct3D12.Debug;
+using Vortice.DXGI;
+using Vortice.DXGI.Debug;
 
 namespace Renderer.Direct3D12
 {
@@ -21,16 +26,16 @@ namespace Renderer.Direct3D12
     {
         private readonly DisposeTracker disposeTracker = new DisposeTracker();
 
-        private readonly Vortice.Direct3D12.ID3D12Device10 device;
+        private readonly ID3D12Device device;
         private readonly FrameTracker frameTracker;
-        private readonly Vortice.DXGI.IDXGISwapChain3 swapChain;
-        private readonly Vortice.Direct3D12.ID3D12CommandQueue directCommandQueue;
-        private readonly Vortice.Direct3D12.ID3D12Fence fence;
+        private readonly IDXGISwapChain swapChain;
+        private readonly ID3D12CommandQueue directCommandQueue;
+        private readonly ID3D12Fence fence;
         private readonly RaytracingVolumeRenderer raytraceVolumeRenderer;
         private readonly UIRenderer uIRenderer;
         private readonly GraphExecutor graphExecutor;
         private readonly RayReconstruction? rayReconstruction;
-        private readonly Vortice.Direct3D12.ID3D12GraphicsCommandList7 commandList;
+        private readonly ID3D12GraphicsCommandList commandList;
         private readonly ReadonlyPool readonlyPool;
         private readonly MapResourceCache mapResourceCache;
         private readonly MeshResourceCache meshResourceCache;
@@ -50,78 +55,78 @@ namespace Renderer.Direct3D12
             
             if (options.DXGIBreak)
             {
-                using (var queue = TryGetDxgiDebugInterface<Vortice.DXGI.Debug.IDXGIInfoQueue>())
+                using (var queue = TryGetDxgiDebugInterface<IDXGIInfoQueue>())
                 {
                     debug = queue != null;
-                    queue?.SetBreakOnSeverity(Vortice.DXGI.DXGI.DebugAll, Vortice.DXGI.Debug.InfoQueueMessageSeverity.Corruption, true);
-                    queue?.SetBreakOnSeverity(Vortice.DXGI.DXGI.DebugAll, Vortice.DXGI.Debug.InfoQueueMessageSeverity.Error, true);
-                    queue?.SetBreakOnSeverity(Vortice.DXGI.DXGI.DebugAll, Vortice.DXGI.Debug.InfoQueueMessageSeverity.Warning, true);
+                    queue?.SetBreakOnSeverity(DXGI.DebugAll, InfoQueueMessageSeverity.Corruption, true);
+                    queue?.SetBreakOnSeverity(DXGI.DebugAll, InfoQueueMessageSeverity.Error, true);
+                    queue?.SetBreakOnSeverity(DXGI.DebugAll, InfoQueueMessageSeverity.Warning, true);
                 }
             }
 
             if (options.D3DDebugLayer)
             {
-                using (var debug = TryGetD3D12DebugInterface<Vortice.Direct3D12.Debug.ID3D12Debug>())
+                using (var debug = TryGetD3D12DebugInterface<ID3D12Debug>())
                 {
                     debug?.EnableDebugLayer();
                 }
             }
 
-            using (var factory = Vortice.DXGI.DXGI.CreateDXGIFactory2<Vortice.DXGI.IDXGIFactory5>(debug))
+            using (var factory = DXGI.CreateDXGIFactory2<IDXGIFactory>(debug))
             {
-                using (var debug = TryGetD3D12DebugInterface<Vortice.Direct3D12.ID3D12DeviceRemovedExtendedDataSettings>())
+                using (var debug = TryGetD3D12DebugInterface<ID3D12DeviceRemovedExtendedDataSettings>())
                 {
-                    debug?.SetAutoBreadcrumbsEnablement(Vortice.Direct3D12.DredEnablement.ForcedOn);
-                    debug?.SetPageFaultEnablement(Vortice.Direct3D12.DredEnablement.ForcedOn);
+                    debug?.SetAutoBreadcrumbsEnablement(DredEnablement.ForcedOn);
+                    debug?.SetPageFaultEnablement(DredEnablement.ForcedOn);
                 }
 
                 using (var adapters = factory.GetAdapters().DisposeAll())
                 {
                     var adapter = adapters.Value
-                        .Where(a => !a.Description1.Flags.HasFlag(Vortice.DXGI.AdapterFlags.Software))
+                        .Where(a => !a.Description1.Flags.HasFlag(AdapterFlags.Software))
                         .MaxBy(a => a.Description1.DedicatedVideoMemory);
 
-                    device = disposeTracker.Track(Vortice.Direct3D12.D3D12.D3D12CreateDevice<Vortice.Direct3D12.ID3D12Device10>(adapter, Vortice.Direct3D.FeatureLevel.Level_12_0).Name("Main device"));
+                    device = disposeTracker.Track(D3D12.D3D12CreateDevice<ID3D12Device>(adapter, FeatureLevel.Level_12_0).Name("Main device"));
                 }
 
                 if (options.D3DBreak)
                 {
-                    using (var infoQueue = device.QueryInterfaceOrNull<Vortice.Direct3D12.Debug.ID3D12InfoQueue>())
+                    using (var infoQueue = device.QueryInterfaceOrNull<ID3D12InfoQueue>())
                     {
-                        infoQueue?.SetBreakOnSeverity(Vortice.Direct3D12.Debug.MessageSeverity.Corruption, true);
-                        infoQueue?.SetBreakOnSeverity(Vortice.Direct3D12.Debug.MessageSeverity.Error, true);
-                        infoQueue?.SetBreakOnSeverity(Vortice.Direct3D12.Debug.MessageSeverity.Warning, true);
+                        infoQueue?.SetBreakOnSeverity(MessageSeverity.Corruption, true);
+                        infoQueue?.SetBreakOnSeverity(MessageSeverity.Error, true);
+                        infoQueue?.SetBreakOnSeverity(MessageSeverity.Warning, true);
                     }
                 }
 
-                directCommandQueue = disposeTracker.Track(device.CreateCommandQueue(new Vortice.Direct3D12.CommandQueueDescription
+                directCommandQueue = disposeTracker.Track(device.CreateCommandQueue(new CommandQueueDescription
                 {
-                    Flags = Vortice.Direct3D12.CommandQueueFlags.None,
+                    Flags = CommandQueueFlags.None,
                     NodeMask = 0,
-                    Priority = (int)Vortice.Direct3D12.CommandQueuePriority.Normal,
-                    Type = Vortice.Direct3D12.CommandListType.Direct
+                    Priority = (int)CommandQueuePriority.Normal,
+                    Type = CommandListType.Direct
                 }).Name("Main direct queue"));
 
                 fence = disposeTracker.Track(device.CreateFence());
 
-                var description = new Vortice.DXGI.SwapChainDescription1
+                var description = new SwapChainDescription1
                 {
                     Width = Math.Max(size.Width, (ushort)1),
                     Height = Math.Max(size.Height, (ushort)1),
                     BufferCount = 3,
-                    Format = Vortice.DXGI.Format.R8G8B8A8_UNorm,
+                    Format = Format.R8G8B8A8_UNorm,
                     Stereo = false,
-                    SampleDescription = new Vortice.DXGI.SampleDescription { Count = 1, Quality = 0 },
-                    BufferUsage = Vortice.DXGI.Usage.RenderTargetOutput,
-                    Scaling = Vortice.DXGI.Scaling.Stretch,
-                    SwapEffect = Vortice.DXGI.SwapEffect.FlipDiscard,
-                    AlphaMode = Vortice.DXGI.AlphaMode.Unspecified,
-                    Flags = Vortice.DXGI.SwapChainFlags.FrameLatencyWaitableObject,
+                    SampleDescription = new SampleDescription { Count = 1, Quality = 0 },
+                    BufferUsage = Usage.RenderTargetOutput,
+                    Scaling = Scaling.Stretch,
+                    SwapEffect = SwapEffect.FlipDiscard,
+                    AlphaMode = AlphaMode.Unspecified,
+                    Flags = SwapChainFlags.FrameLatencyWaitableObject,
                 };
 
                 using (var temp = factory.CreateSwapChainForHwnd(directCommandQueue, hWnd, description).Name("Main swap chain"))
                 {
-                    swapChain = disposeTracker.Track(temp.QueryInterface<Vortice.DXGI.IDXGISwapChain3>());
+                    swapChain = disposeTracker.Track(temp.QueryInterface<IDXGISwapChain>());
                 }
 
                 // Tracked after the device and swap chain, so that it is disposed before them.
@@ -133,14 +138,14 @@ namespace Renderer.Direct3D12
                     disposeTracker.Track(rayReconstruction);
                 }
 
-                factory.MakeWindowAssociation(hWnd, Vortice.DXGI.WindowAssociationFlags.IgnoreAltEnter);
+                factory.MakeWindowAssociation(hWnd, WindowAssociationFlags.IgnoreAltEnter);
             }
 
             if (!device.Options12.EnhancedBarriersSupported) throw new InvalidOperationException("No enhanced barriers");
 
-            var model = device.CheckHighestShaderModel(Vortice.Direct3D12.ShaderModel.HighestShaderModel);
+            var model = device.CheckHighestShaderModel(ShaderModel.HighestShaderModel);
 
-            commandList = disposeTracker.Track(device.CreateCommandList1<Vortice.Direct3D12.ID3D12GraphicsCommandList7>(Vortice.Direct3D12.CommandListType.Direct));
+            commandList = disposeTracker.Track(device.CreateCommandList1<ID3D12GraphicsCommandList>(CommandListType.Direct));
             readonlyPool = disposeTracker.Track(new ReadonlyPool(device));
 
             meshResourceCache = disposeTracker.Track(new MeshResourceCache(device));
@@ -155,43 +160,43 @@ namespace Renderer.Direct3D12
             var tonemapPixelShader = disposeTracker.Track(new Shaders.Rasteriser.Tonemap.RasterPixel(device));
             var tonemapVertexShader = disposeTracker.Track(new Shaders.Rasteriser.Tonemap.FullscreenQuad(device));
 
-            var tonemapPipelineState = disposeTracker.Track(device.CreateGraphicsPipelineState(new Vortice.Direct3D12.GraphicsPipelineStateDescription
+            var tonemapPipelineState = disposeTracker.Track(device.CreateGraphicsPipelineState(new GraphicsPipelineStateDescription
             {
                 VertexShader = tonemapVertexShader.DXIL,
                 PixelShader = tonemapPixelShader.DXIL,
                 RootSignature = tonemapPixelShader.RootSignature,
-                RenderTargetFormats = [Vortice.DXGI.Format.R8G8B8A8_UNorm_SRgb],
+                RenderTargetFormats = [Format.R8G8B8A8_UNorm_SRgb],
                 SampleMask = 0xFFFFFFFF,
-                SampleDescription = Vortice.DXGI.SampleDescription.Default,
+                SampleDescription = SampleDescription.Default,
                 NodeMask = 0,
-                Flags = Vortice.Direct3D12.PipelineStateFlags.None,
-                RasterizerState = new Vortice.Direct3D12.RasterizerDescription
+                Flags = PipelineStateFlags.None,
+                RasterizerState = new RasterizerDescription
                 {
-                    FillMode = Vortice.Direct3D12.FillMode.Solid,
-                    CullMode = Vortice.Direct3D12.CullMode.None,
+                    FillMode = FillMode.Solid,
+                    CullMode = CullMode.None,
                     DepthClipEnable = false,
                     MultisampleEnable = false,
                 },
-                PrimitiveTopologyType = Vortice.Direct3D12.PrimitiveTopologyType.Triangle,
-                DepthStencilState = new Vortice.Direct3D12.DepthStencilDescription
+                PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
+                DepthStencilState = new DepthStencilDescription
                 {
                     StencilEnable = false,
                     DepthEnable = false,
                 },
-                BlendState = new Vortice.Direct3D12.BlendDescription
+                BlendState = new BlendDescription
                 {
-                    RenderTarget = new Vortice.Direct3D12.BlendDescription.RenderTarget__FixedBuffer
+                    RenderTarget = new BlendDescription.RenderTarget__FixedBuffer
                     {
-                        e0 = new Vortice.Direct3D12.RenderTargetBlendDescription
+                        e0 = new RenderTargetBlendDescription
                         {
-                            RenderTargetWriteMask = Vortice.Direct3D12.ColorWriteEnable.All,
+                            RenderTargetWriteMask = ColorWriteEnable.All,
                             BlendEnable = true,
-                            SourceBlend = Vortice.Direct3D12.Blend.SourceAlpha,
-                            SourceBlendAlpha = Vortice.Direct3D12.Blend.One,
-                            DestinationBlend = Vortice.Direct3D12.Blend.InverseSourceAlpha,
-                            DestinationBlendAlpha = Vortice.Direct3D12.Blend.InverseSourceAlpha,
-                            BlendOperation = Vortice.Direct3D12.BlendOperation.Add,
-                            BlendOperationAlpha = Vortice.Direct3D12.BlendOperation.Add,
+                            SourceBlend = Blend.SourceAlpha,
+                            SourceBlendAlpha = Blend.One,
+                            DestinationBlend = Blend.InverseSourceAlpha,
+                            DestinationBlendAlpha = Blend.InverseSourceAlpha,
+                            BlendOperation = BlendOperation.Add,
+                            BlendOperationAlpha = BlendOperation.Add,
                         }
                     }
                 }
@@ -248,7 +253,7 @@ namespace Renderer.Direct3D12
                 {
                     if (ex.ResultCode.Code == -2005270523)
                     {
-                        using (var dred = device.QueryInterface<Vortice.Direct3D12.ID3D12DeviceRemovedExtendedData2>())
+                        using (var dred = device.QueryInterface<ID3D12DeviceRemovedExtendedData>())
                         {
                             dred.GetAutoBreadcrumbsOutput(out var breadcrumbs).CheckError();
                             dred.GetAutoBreadcrumbsOutput1(out var breadcrumbs1).CheckError();
@@ -269,22 +274,22 @@ namespace Renderer.Direct3D12
             backBuffers.Dispose();
             disposeTracker.Dispose();
 
-            using (var queue = TryGetDxgiDebugInterface<Vortice.DXGI.Debug.IDXGIInfoQueue>())
+            using (var queue = TryGetDxgiDebugInterface<IDXGIInfoQueue>())
             {
-                queue?.SetBreakOnSeverity(Vortice.DXGI.DXGI.DebugAll, Vortice.DXGI.Debug.InfoQueueMessageSeverity.Warning, false);
+                queue?.SetBreakOnSeverity(DXGI.DebugAll, InfoQueueMessageSeverity.Warning, false);
 
-                using (var dxgiDebug = TryGetDxgiDebugInterface<Vortice.DXGI.Debug.IDXGIDebug>())
+                using (var dxgiDebug = TryGetDxgiDebugInterface<IDXGIDebug>())
                 {
-                    dxgiDebug?.ReportLiveObjects(Vortice.DXGI.DXGI.DebugAll, Vortice.DXGI.Debug.ReportLiveObjectFlags.IgnoreInternal | Vortice.DXGI.Debug.ReportLiveObjectFlags.Detail);
+                    dxgiDebug?.ReportLiveObjects(DXGI.DebugAll, ReportLiveObjectFlags.IgnoreInternal | ReportLiveObjectFlags.Detail);
                 }
 
-                var num = queue?.GetNumStoredMessages(Vortice.DXGI.DXGI.DebugAll);
+                var num = queue?.GetNumStoredMessages(DXGI.DebugAll);
                 if (num != null && num > 0)
                 {
                     for (ulong index = 0; index < num; index++)
                     {
-                        var message = queue!.GetMessage(Vortice.DXGI.DXGI.DebugAll, index);
-                        if (message.Severity == Vortice.DXGI.Debug.InfoQueueMessageSeverity.Info || message.Severity == Vortice.DXGI.Debug.InfoQueueMessageSeverity.Message) continue;
+                        var message = queue!.GetMessage(DXGI.DebugAll, index);
+                        if (message.Severity == InfoQueueMessageSeverity.Info || message.Severity == InfoQueueMessageSeverity.Message) continue;
                         Debugger.Break();
                     }
                 }
@@ -294,14 +299,14 @@ namespace Renderer.Direct3D12
         private T? TryGetDxgiDebugInterface<T>()
             where T : ComObject
         {
-            if (Vortice.DXGI.DXGI.DXGIGetDebugInterface1<T>(out var obj).Success) return obj;
+            if (DXGI.DXGIGetDebugInterface1<T>(out var obj).Success) return obj;
             return null;
         }
 
         private T? TryGetD3D12DebugInterface<T>()
             where T : ComObject
         {
-            if (Vortice.Direct3D12.D3D12.D3D12GetDebugInterface<T>(out var obj).Success) return obj;
+            if (D3D12.D3D12GetDebugInterface<T>(out var obj).Success) return obj;
             return null;
         }
     }

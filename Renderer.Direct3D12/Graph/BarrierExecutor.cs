@@ -2,6 +2,7 @@
 using Renderer.FrameGraph.Instructions;
 using System;
 using System.Linq;
+using Vortice.Direct3D12;
 
 namespace Renderer.Direct3D12.Graph
 {
@@ -18,8 +19,8 @@ namespace Renderer.Direct3D12.Graph
         {
             if (barrier.Resource.Type is TextureResourceType)
             {
-                context.Resources.CommandList.Barrier(new Vortice.Direct3D12.BarrierGroup([
-                    new Vortice.Direct3D12.TextureBarrier
+                context.Resources.CommandList.Barrier(new BarrierGroup([
+                    new TextureBarrier
                     {
                         Resource = context.GraphResourceMapping[barrier.Resource],
                     
